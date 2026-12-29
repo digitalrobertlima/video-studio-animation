@@ -40,7 +40,7 @@ O GitHub pode mandar o trabalho para o seu computador, por um programa chamado r
 
 1. Crie um repositório privado e copie [`runner/animate.yml`](runner/animate.yml) para `.github/workflows/animate.yml` dele. Ele baixa este estúdio sozinho.
 2. No privado, abra **Settings > Actions > Runners > New self-hosted runner** e escolha **Windows**.
-3. Abra o PowerShell **sem** ser como administrador e rode os comandos que a página mostra. O código que aparece ali é secreto: não mande para ninguém.
+3. Abra o PowerShell **sem** ser como administrador, rode `cd $HOME` (ele pode abrir numa pasta do Windows onde você não pode gravar) e depois os comandos que a página mostra. O código que aparece ali é secreto: não mande para ninguém.
 4. Quando perguntar por **labels**, escreva `blender`. Quando perguntar se quer rodar como serviço, responda **N**.
 5. Rode `.\run.cmd`. Com a janela aberta, o computador aceita trabalhos. Fechou a janela, parou.
 
