@@ -8,14 +8,14 @@ on:
       spec_path:
         description: Arquivo da cena, dentro de specs/
         required: true
-        default: specs/exemplo.json
+        default: specs/portal.json
       engine:
         description: Motor de render
         type: choice
         options: [EEVEE_NEXT, CYCLES]
         default: EEVEE_NEXT
       chunk_size:
-        description: Quadros por pedaço
+        description: Quadros por pedaço (não é FPS e não muda o vídeo; deixe 24)
         required: true
         default: "24"
 

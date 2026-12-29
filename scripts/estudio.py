@@ -92,7 +92,13 @@ def ligar_painel(trabalho):
         print(f"[estudio] acompanhe neste computador: {local}\n"
               f"[estudio] acompanhe no celular, na mesma rede Wi-Fi: http://{painel.endereco()}:{painel.PORTA}", flush=True)
         if WINDOWS and not estado["olhando"]:
-            webbrowser.open(local)
+            # Mesmo cuidado aqui: o navegador herda as variáveis, e o runner fecharia a janela no fim do trabalho.
+            marca = os.environ.pop("RUNNER_TRACKING_ID", None)
+            try:
+                webbrowser.open(local)
+            finally:
+                if marca:
+                    os.environ["RUNNER_TRACKING_ID"] = marca
     except Exception as erro:
         print(f"[estudio] a página de acompanhamento não abriu ({erro}); o render segue normal", flush=True)
 
