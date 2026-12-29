@@ -75,11 +75,48 @@ Copie `specs/exemplo.json` e mude. Tudo em metros e graus.
 | `iluminacao` | `fundo` e `luzes` (`AREA`, `POINT`, `SUN`, `SPOT`) |
 | `objetos` | `forma`: `toro`, `cubo`, `esfera`, `cilindro`, `plano` ou `texto`; com `material` e `animacao` (`keyframes`, `flutuar`) |
 | `beats` | A narrativa: trechos com `inicio`, `fim` e, se quiser, `legenda` |
+| `cena` | Só nas cenas de cinema: o script em `cenas/` que monta tudo no lugar dos campos acima |
 | `audio` | Caminho de um arquivo do repositório, ou `null` |
 
 Num notebook com i7-8550U e NVIDIA MX110, um quadro em 720p da cena de teste levou 6,7 s no EEVEE sem traçado de raios, 25,7 s no Cycles com a placa e 50,7 s no Cycles com o processador. Por isso o padrão é o EEVEE, agora com traçado de raios para os reflexos, o que deixa cada quadro um pouco mais lento; escolha `CYCLES` quando quiser luz e reflexos mais fiéis.
 
+Para testar outra fluidez, escolha o FPS no pedido ou use `--fps 12`. A duração continua a mesma: 12 FPS faz metade dos quadros de 24, e o render leva cerca de metade do tempo.
+
 `EEVEE_NEXT` vale como opção, mas no Blender 5 o nome interno virou `BLENDER_EEVEE`; o script troca sozinho. Os pedaços (`chunk_size`) rodam em sequência: servem para retomar depois de uma falha, não para acelerar.
+
+## Prévia rápida
+
+Comece sempre por ela: sai com metade da largura e da altura, 8 amostras e 12 FPS. Quando estiver do seu gosto, peça a final.
+
+- No pedido pelo celular, `qualidade` já vem em **previa rapida**; troque para **final** no fim.
+- No computador, acrescente `--previa`.
+
+## Cena de cinema: os bits na fibra
+
+![O fio de cabelo sobre a fibra de vidro, os bits dentro do núcleo, a luz chegando ao sensor e a eletricidade na placa](docs/fibra.jpg)
+
+`specs/fibra.json` mostra um pagamento em Bitcoin dentro de um cabo de internet. Cenas assim não cabem no JSON: o campo `cena` aponta para um script do Blender em [`cenas/`](cenas/fibra.py), e o resto do caminho é o mesmo.
+
+As medidas são reais: vidro de 0,125 mm, núcleo de 0,009 mm e, por cima, um fio de cabelo de 0,07 mm. Os pulsos escrevem `BTC` em binário. Duas licenças para dar para ver: a luz de verdade é infravermelha, e os pulsos foram encurtados e desacelerados.
+
+## Narração e trilha
+
+O roteiro fica em [`cenas/bitcoin-roteiro.json`](cenas/bitcoin-roteiro.json). A voz sai primeiro, e as imagens seguem os tempos dela.
+
+```
+python scripts/narrar.py cenas/bitcoin-roteiro.json som --modelo PASTA_DA_VOZ
+node scripts/trilha.mjs PASTA/music/index.html 83 som/trilha.wav
+bash scripts/misturar.sh som/voz.wav som/trilha.wav som/final.m4a
+```
+
+| Voz | Onde roda | Pode vender o vídeo? |
+| --- | --- | --- |
+| `leve` (padrão), `media`, `grave`, `clara` | No seu computador, sem internet | Sim, avisando que a voz é gerada por máquina ([Supertonic 3, OpenRAIL-M](https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE)) |
+| `alex`, `santa`, `dora` | No seu computador, sem internet | Sim ([Kokoro-82M, Apache 2.0](https://huggingface.co/hexgrad/Kokoro-82M)) |
+| `antonio`, `francisca`, `thalita` | Serviço da Microsoft, pela internet | Não está claro: não há [regra pública para esse uso](https://learn.microsoft.com/answers/a/12839267). Para vender, use o plano pago do Azure |
+| A sua, com `--gravadas PASTA` | Um áudio por cena, com o nome dela | Sim, é sua |
+
+O começo de `scripts/narrar.py` diz o que instalar e de onde baixar cada voz. O áudio de `cenas/audio/` usa a voz `leve`, **gerada por máquina**. A trilha é composta pelo [Gerador de músicas](https://github.com/digitalrobertlima/music), e a mixagem vem do [Reels Studio](https://github.com/digitalrobertlima/reels-studio): a música abaixa sozinha enquanto há fala.
 
 ## O que o Claude faz bem e onde ele falha
 

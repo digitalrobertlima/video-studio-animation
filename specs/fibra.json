@@ -1,0 +1,15 @@
+{
+  "nome": "fibra",
+  "cena": "cenas/fibra.py",
+  "fps": 24,
+  "resolucao": [
+    854,
+    480
+  ],
+  "amostras": 32,
+  "frames": {
+    "inicio": 1,
+    "fim": 287
+  },
+  "audio": "cenas/audio/fibra.m4a"
+}

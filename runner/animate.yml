@@ -14,6 +14,16 @@ on:
         type: choice
         options: [EEVEE_NEXT, CYCLES]
         default: EEVEE_NEXT
+      qualidade:
+        description: Comece pela prévia (bem mais rápida, imagem menor); depois peça a final
+        type: choice
+        options: [previa rapida, final]
+        default: previa rapida
+      fps:
+        description: Quadros por segundo, sem mudar a duração (12 é mais rápido, 30 é mais fluido; a prévia usa 12)
+        type: choice
+        options: [da cena, "12", "24", "30"]
+        default: da cena
       chunk_size:
         description: Quadros por pedaço (não é FPS e não muda o vídeo; deixe 24)
         required: true
@@ -44,6 +54,8 @@ jobs:
         env:
           ESTUDIO_SPEC: ${{ inputs.spec_path }}
           ESTUDIO_ENGINE: ${{ inputs.engine }}
+          ESTUDIO_QUALIDADE: ${{ inputs.qualidade }}
+          ESTUDIO_FPS: ${{ inputs.fps }}
           ESTUDIO_CHUNK: ${{ inputs.chunk_size }}
         run: '"%ProgramFiles%\Blender Foundation\Blender 5.2\5.2\python\bin\python.exe" scripts\estudio.py'
 

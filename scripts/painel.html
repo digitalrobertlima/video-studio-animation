@@ -66,7 +66,7 @@ function mostrar(d) {
   // Mais de 10 minutos sem notícia: o notebook suspendeu ou a janela foi fechada.
   const parado = ['montando', 'renderizando', 'juntando'].includes(d.estado) && d.agora - d.atualizado > 600;
   const pct = fim ? 100 : total ? Math.min(99, Math.floor(feitos / total * 100)) : 0;
-  $('cena').textContent = d.cena ? `Cena ${d.cena}` : 'Estúdio';
+  $('cena').textContent = d.cena ? `Cena ${d.cena}${d.fps ? ` · ${d.fps} FPS` : ''}` : 'Estúdio';
   $('pct').textContent = `${pct}%`;
   $('estado').textContent = parado ? 'Sem notícia há mais de 10 minutos. Veja se o notebook está ligado.' : d.estado === 'renderizando' && !d.por_quadro ? 'Preparando o primeiro quadro' : nomes[d.estado] || d.estado;
   $('barra').firstElementChild.style.width = `${pct}%`; $('barra').setAttribute('aria-valuenow', pct);

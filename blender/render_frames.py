@@ -5,8 +5,12 @@ Uso:
       --blend saida/cena.blend --start 1 --end 24 --engine CYCLES --out saida/frames
 
 Quadro que já existe é pulado: dá para parar e continuar depois.
+
+Com --fps diferente do da cena, --start e --end contam quadros do vídeo final, a partir de 1. A duração não muda:
+a 12 FPS saem menos quadros, a 30 saem mais, inclusive entre dois quadros da cena.
 """
 import argparse
+import math
 import os
 import sys
 import time
@@ -59,6 +63,8 @@ def main():
     p.add_argument("--out", required=True)
     p.add_argument("--samples", type=int, help="padrão: o valor da spec")
     p.add_argument("--device", choices=["AUTO", "GPU", "CPU"], default="AUTO")
+    p.add_argument("--fps", type=int, help="padrão: o valor da spec")
+    p.add_argument("--escala", type=float, default=1, help="0.5 faz metade da largura e da altura")
     p.add_argument("--no-denoise", action="store_true")
     a = p.parse_args(argv)
     if a.start > a.end:
@@ -66,6 +72,9 @@ def main():
 
     bpy.ops.wm.open_mainfile(filepath=str(Path(a.blend).resolve()))
     cena = bpy.context.scene
+    if a.escala != 1:  # sempre par, porque o H.264 exige
+        for eixo in ("resolution_x", "resolution_y"):
+            setattr(cena.render, eixo, max(2, 2 * round(getattr(cena.render, eixo) * a.escala / 2)))
     amostras = a.samples or int(cena.get("amostras", 64))
     escolher_motor(cena, a.engine)
     if a.engine == "CYCLES":
@@ -87,7 +96,11 @@ def main():
             print(f"[estudio] quadro {quadro} já existe, pulando", flush=True)
             continue
         parcial = saida / f"parcial-{quadro:05d}.png"
-        cena.frame_set(quadro)
+        if a.fps and a.fps != cena.render.fps:
+            momento = cena.frame_start + (quadro - 1) * cena.render.fps / a.fps
+            cena.frame_set(math.floor(momento), subframe=momento % 1)
+        else:
+            cena.frame_set(quadro)
         cena.render.filepath = str(parcial)
         inicio = time.time()
         bpy.ops.render.render(write_still=True)

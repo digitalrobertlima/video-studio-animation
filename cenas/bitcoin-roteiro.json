@@ -1,0 +1,18 @@
+{
+  "titulo": "Bitcoin: a viagem de um pagamento",
+  "voz": "leve",
+  "velocidade": 1.0,
+  "pausa": 0.7,
+  "cenas": [
+    { "id": "celular", "fala": "Você aperta enviar. E o seu dinheiro vira bits." },
+    { "id": "bits", "fala": "Zeros e uns, assinados com uma chave que só você tem." },
+    { "id": "fibra", "fala": "Eles viram pulsos de luz, presos num núcleo de vidro mais fino que um fio de cabelo. Luz acesa é um. Apagada é zero. E correm a duzentos mil quilômetros por segundo." },
+    { "id": "no", "fala": "Quem recebe é um nó. Um computador comum, na casa de alguém, com uma cópia do livro de contas inteiro. Ele confere: a assinatura é verdadeira? Esse dinheiro existe? Se estiver tudo certo, passa adiante." },
+    { "id": "rede", "fala": "Um avisa o outro. Em segundos, milhares de nós já sabem." },
+    { "id": "minerador", "fala": "O minerador é outra coisa. É uma máquina barulhenta, feita para uma tarefa só: testar trilhões de números por segundo, como quem gira o segredo de um cofre." },
+    { "id": "bloco", "fala": "Quem acerta primeiro fecha um bloco de pagamentos, e ganha a recompensa. Em média, leva dez minutos." },
+    { "id": "corrente", "fala": "Cada bloco carrega a impressão digital do anterior. Mude uma única letra no passado, e a corrente quebra. Os nós percebem, e recusam." },
+    { "id": "limite", "fala": "O minerador trabalha. O nó confere. Nenhum banco comanda. E nunca vão existir mais de vinte e um milhões." },
+    { "id": "final", "fala": "O dinheiro chegou. De uma ponta à outra. Isso é Bitcoin." }
+  ]
+}

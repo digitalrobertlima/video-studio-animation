@@ -164,20 +164,35 @@ def carregar(caminho):
     return spec, json.loads(spec.read_text(encoding="utf-8"))
 
 
-def impressao_digital(spec, a):
+def quem_monta(dados):
+    """Cena simples: o JSON inteiro vira cena. Cena especial: o campo "cena" aponta para um script em cenas/."""
+    if not dados.get("cena"):
+        return RAIZ / "blender" / "build_scene.py"
+    script = (RAIZ / dados["cena"]).resolve()
+    if not script.is_relative_to(RAIZ / "cenas") or script.suffix != ".py" or not script.is_file():
+        raise Falha(f"a cena deve ser um .py dentro de cenas/: {dados['cena']}")
+    return script
+
+
+def impressao_digital(spec, a, monta):
     """Muda quando a cena ou os scripts mudam, para nunca misturar quadros velhos com novos."""
     h = hashlib.sha256()
-    for arquivo in (spec, RAIZ / "blender" / "build_scene.py", RAIZ / "blender" / "render_frames.py"):
+    for arquivo in (spec, monta, RAIZ / "blender" / "render_frames.py"):
         h.update(arquivo.read_bytes())
-    h.update(f"{a.engine}|{a.samples}|{a.device}".encode())
+    h.update(f"{a.engine}|{a.samples}|{a.device}|{a.fps}|{a.escala}".encode())
     return h.hexdigest()[:8]
 
 
 def produzir(a, trabalho, progresso):
     spec, dados = carregar(a.spec)
-    progresso.mudar(cena=spec.stem, motor=a.engine, estado="montando")
+    monta = quem_monta(dados)
+    progresso.mudar(cena=spec.stem, fps=a.fps or dados.get("fps"), motor=a.engine, estado="montando")
     ligar_painel(trabalho)
-    ini, fim = dados["frames"]["inicio"], dados["frames"]["fim"]
+    ini, fim, fps, nome = dados["frames"]["inicio"], dados["frames"]["fim"], dados["fps"], spec.stem
+    if a.fps and a.fps != fps:  # mesma duração, com menos ou mais quadros
+        ini, fim, fps, nome = 1, max(1, round((fim - ini + 1) * a.fps / fps)), a.fps, f"{nome}-{a.fps}fps"
+    if a.previa:
+        nome = f"{spec.stem}-previa"
     audio = None
     if dados.get("audio"):
         audio = (RAIZ / dados["audio"]).resolve()
@@ -187,14 +202,14 @@ def produzir(a, trabalho, progresso):
     blender, bash = achar_blender(), achar_bash()
     ffmpeg = achar("ffmpeg", "FFMPEG", [], "No Windows: winget install Gyan.FFmpeg, e abra um terminal novo.")
 
-    pasta = trabalho / f"{spec.stem}-{impressao_digital(spec, a)}"
+    pasta = trabalho / f"{nome}-{impressao_digital(spec, a, monta)}"
     frames = pasta / "frames"
     frames.mkdir(parents=True, exist_ok=True)
     log = a.saida / "log.txt"
     base = [blender, "--background", "--factory-startup", "--python-exit-code", "1", "--python"]
     blend = pasta / "cena.blend"
     print(f"[estudio] quadros guardados em {frames}", flush=True)
-    rodar([*base, RAIZ / "blender" / "build_scene.py", "--", "--spec", spec, "--out-blend", blend], log)
+    rodar([*base, monta, "--", "--spec", spec, "--out-blend", blend], log)
 
     prontos = [q for q in range(ini, fim + 1) if (frames / f"{q:05d}.png").exists()]
     progresso.mudar(estado="renderizando", pasta=pasta.name, total=fim - ini + 1, feitos=len(prontos),
@@ -209,14 +224,18 @@ def produzir(a, trabalho, progresso):
                "--engine", a.engine, "--out", frames, "--device", a.device]
         if a.samples:
             cmd += ["--samples", a.samples]
+        if a.fps:
+            cmd += ["--fps", a.fps]
+        if a.escala != 1:
+            cmd += ["--escala", a.escala]
         rodar(cmd, log, a_cada_linha=progresso.ler_linha)
     faltam = [q for q in range(ini, fim + 1) if not (frames / f"{q:05d}.png").exists()]
     if faltam:
         raise Falha(f"faltaram quadros: {faltam}")
 
     progresso.mudar(estado="juntando")
-    video = a.saida / f"{spec.stem}.mp4"
-    cmd = [bash, (RAIZ / "scripts" / "assemble_video.sh").as_posix(), frames.as_posix(), dados["fps"], ini, video.as_posix()]
+    video = a.saida / f"{nome}.mp4"
+    cmd = [bash, (RAIZ / "scripts" / "assemble_video.sh").as_posix(), frames.as_posix(), fps, ini, video.as_posix()]
     rodar(cmd + ([audio.as_posix()] if audio else []), log, {**os.environ, "FFMPEG": Path(ffmpeg).as_posix()})
     shutil.copyfile(video, pasta / "video.mp4")
     progresso.mudar(estado="pronto")
@@ -239,10 +258,19 @@ def main():
     p.add_argument("--spec", default=env("ESTUDIO_SPEC"), required=not env("ESTUDIO_SPEC"))
     p.add_argument("--engine", choices=["CYCLES", "EEVEE_NEXT", "EEVEE"], default=env("ESTUDIO_ENGINE") or "EEVEE_NEXT")
     p.add_argument("--chunk-size", type=int, default=env("ESTUDIO_CHUNK") or 24)
+    fps = env("ESTUDIO_FPS") or ""  # o formulário manda "da cena" quando não é para mudar
+    p.add_argument("--fps", type=int, default=int(fps) if fps.isdigit() else None, help="padrão: o da cena; não muda a duração")
     p.add_argument("--samples", type=int)
+    p.add_argument("--previa", action="store_true", default=(env("ESTUDIO_QUALIDADE") or "").startswith("previa"),
+                   help="rascunho rápido: metade do tamanho, 8 amostras e 12 FPS")
     p.add_argument("--device", choices=["AUTO", "GPU", "CPU"], default="AUTO")
     p.add_argument("--saida", type=Path, default=RAIZ / "saida", help="onde ficam o MP4, o log e o erro")
     a = p.parse_args()
+    a.escala = 1
+    if a.previa:
+        a.escala, a.samples, a.fps = 0.5, a.samples or 8, a.fps or 12
+    if a.fps is not None and not 1 <= a.fps <= 60:
+        p.error("--fps deve ficar entre 1 e 60")
     if a.chunk_size < 1:
         p.error("--chunk-size deve ser 1 ou mais")
     a.saida = a.saida.resolve()
