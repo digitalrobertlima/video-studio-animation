@@ -41,7 +41,7 @@ O GitHub pode mandar o trabalho para o seu computador, por um programa chamado r
 1. Crie um repositório privado e copie [`runner/animate.yml`](runner/animate.yml) para `.github/workflows/animate.yml` dele. Ele baixa este estúdio sozinho.
 2. No privado, abra **Settings > Actions > Runners > New self-hosted runner** e escolha **Windows**.
 3. Abra o PowerShell **sem** ser como administrador, rode `cd $HOME` (ele pode abrir numa pasta do Windows onde você não pode gravar) e depois os comandos que a página mostra. O código que aparece ali é secreto: não mande para ninguém.
-4. Quando perguntar por **labels**, escreva `blender`. Quando perguntar se quer rodar como serviço, responda **N**.
+4. Quando perguntar se quer rodar como serviço, responda **N**. Nas outras perguntas, só aperte Enter.
 5. Rode `.\run.cmd`. Com a janela aberta, o computador aceita trabalhos. Fechou a janela, parou.
 
 Para renderizar, no privado: **Actions > Renderizar animação > Run workflow**. O MP4 fica nos artifacts da execução por 14 dias. Se falhar, a página mostra o erro e o artifact traz `erro.txt` com o traceback completo.
