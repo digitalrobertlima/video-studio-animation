@@ -10,8 +10,8 @@ on:
       engine:
         description: Motor de render
         type: choice
-        options: [CYCLES, EEVEE_NEXT]
-        default: CYCLES
+        options: [EEVEE_NEXT, CYCLES]
+        default: EEVEE_NEXT
       chunk_size:
         description: Quadros por pedaço
         required: true

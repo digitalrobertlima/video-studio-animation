@@ -47,7 +47,13 @@ Deixe o notebook na tomada e sem suspender durante o render.
 
 > **Mantenha este repositório privado enquanto o runner existir.** Num repositório público, um estranho poderia rodar código no seu computador. Quem tem acesso de escrita aqui também pode.
 
-## Escrever uma cena
+## Criar uma cena com IA
+
+Copie o [PROMPT-IA.md](PROMPT-IA.md), cole em qualquer IA com o seu pedido e salve a resposta em `specs/`. A cena `portal` segue essas mesmas regras (quadros feitos no Cycles):
+
+![Três quadros da cena portal: anéis de neon se abrindo em volta de uma esfera](docs/portal.jpg)
+
+## Escrever uma cena à mão
 
 Copie `specs/exemplo.json` e mude. Tudo em metros e graus.
 
@@ -59,6 +65,8 @@ Copie `specs/exemplo.json` e mude. Tudo em metros e graus.
 | `objetos` | `forma`: `toro`, `cubo`, `esfera`, `cilindro`, `plano` ou `texto`; com `material` e `animacao` (`keyframes`, `flutuar`) |
 | `beats` | A narrativa: trechos com `inicio`, `fim` e, se quiser, `legenda` |
 | `audio` | Caminho de um arquivo do repositório, ou `null` |
+
+No notebook (NVIDIA MX110), um quadro em 720p da cena de teste levou 6,7 s no EEVEE, 25,7 s no Cycles com a placa e 50,7 s no Cycles com o processador. Por isso o padrão é o EEVEE; escolha `CYCLES` quando quiser luz e reflexos mais fiéis.
 
 `EEVEE_NEXT` vale como opção, mas no Blender 5 o nome interno virou `BLENDER_EEVEE`; o script troca sozinho. Os pedaços (`chunk_size`) rodam em sequência: servem para retomar depois de uma falha, não para acelerar.
 

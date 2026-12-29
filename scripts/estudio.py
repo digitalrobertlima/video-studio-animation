@@ -1,6 +1,6 @@
 """Faz o caminho inteiro: spec -> .blend -> PNG em pedaços -> MP4. O workflow e o uso local chamam este mesmo arquivo.
 
-Uso: python scripts/estudio.py --spec specs/exemplo.json --engine CYCLES --chunk-size 24
+Uso: python scripts/estudio.py --spec specs/exemplo.json --engine EEVEE_NEXT --chunk-size 24
 
 Só usa a biblioteca padrão. Sem Python instalado, serve o que vem dentro do Blender (ver README).
 Se um pedaço falhar, erro.txt guarda o traceback completo. Rode de novo e ele continua do quadro que faltou.
@@ -147,7 +147,7 @@ def main():
     env = os.environ.get
     p = argparse.ArgumentParser()
     p.add_argument("--spec", default=env("ESTUDIO_SPEC"), required=not env("ESTUDIO_SPEC"))
-    p.add_argument("--engine", choices=["CYCLES", "EEVEE_NEXT", "EEVEE"], default=env("ESTUDIO_ENGINE") or "CYCLES")
+    p.add_argument("--engine", choices=["CYCLES", "EEVEE_NEXT", "EEVEE"], default=env("ESTUDIO_ENGINE") or "EEVEE_NEXT")
     p.add_argument("--chunk-size", type=int, default=env("ESTUDIO_CHUNK") or 24)
     p.add_argument("--samples", type=int)
     p.add_argument("--device", choices=["AUTO", "GPU", "CPU"], default="AUTO")
