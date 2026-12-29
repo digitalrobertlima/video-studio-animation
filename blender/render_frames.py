@@ -72,6 +72,7 @@ def main():
         onde = configurar_cycles(cena, amostras, a.device, not a.no_denoise)
     else:  # o EEVEE reduz ruído por conta própria, com amostras no tempo
         cena.eevee.taa_render_samples = amostras
+        cena.eevee.use_raytracing = True  # sem isso, metal não reflete o chão e fica preto embaixo
         onde = "placa de vídeo"
     cena.render.image_settings.file_format = "PNG"
     cena.render.image_settings.color_mode = "RGB"

@@ -1,3 +1,5 @@
+# Modelo para um repositório PRIVADO seu: copie para .github/workflows/animate.yml dele.
+# Aqui, fora de .github/workflows, este arquivo não roda.
 name: Renderizar animação
 
 on:
@@ -27,12 +29,13 @@ concurrency:
 
 jobs:
   render:
-    # Só roda no computador do Robert. Nunca use este runner num repositório público.
+    # O runner é o seu computador. Registre só no repositório privado, nunca num público.
     runs-on: [self-hosted, Windows, blender]
     timeout-minutes: 1440
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          repository: digitalrobertlima/video-studio-animation
           persist-credentials: false
 
       # Os pedaços rodam em sequência dentro de estudio.py: com um runner só, uma matrix não aceleraria nada.

@@ -6,9 +6,9 @@ Você descreve uma cena num arquivo JSON, o Blender monta e renderiza no seu pr�
 
 `specs/*.json` → `blender/build_scene.py` → `.blend` → `blender/render_frames.py` → PNG → `scripts/assemble_video.sh` → MP4
 
-`scripts/estudio.py` faz o caminho inteiro. O workflow e o uso local chamam esse mesmo arquivo.
+`scripts/estudio.py` faz o caminho inteiro. O runner e o uso local chamam esse mesmo arquivo.
 
-## Preparar o notebook (Windows)
+## Preparar o computador (Windows)
 
 1. Blender 5.2 LTS, na pasta padrão.
 2. [Git para Windows](https://git-scm.com/download/win), que traz o `bash`.
@@ -34,18 +34,19 @@ $b = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
 & $b --background --python-exit-code 1 --python blender\render_frames.py -- --blend saida\cena.blend --start 1 --end 24 --engine CYCLES --out saida\frames
 ```
 
-## Registrar o runner
+## Pedir vídeos pelo celular
 
-1. Neste repositório, abra **Settings > Actions > Runners > New self-hosted runner** e escolha **Windows**.
-2. Abra o PowerShell **sem** ser como administrador e rode os comandos que a página mostra. O código que aparece ali é secreto e vale por pouco tempo: não mande para ninguém.
-3. Quando perguntar por **labels**, escreva `blender`. Quando perguntar se quer rodar como serviço, responda **N**.
-4. Rode `.\run.cmd`. Com a janela aberta, o notebook aceita trabalhos. Fechou a janela, parou.
+O GitHub pode mandar o trabalho para o seu computador, por um programa chamado runner. **Nunca registre o runner num repositório público:** um estranho poderia rodar código na sua máquina. Use um repositório privado, separado deste.
 
-Para renderizar, inclusive pelo celular: **Actions > Renderizar animação > Run workflow**. O MP4 fica nos artifacts da execução por 14 dias. Se falhar, a página mostra o erro e o artifact traz `erro.txt` com o traceback completo.
+1. Crie um repositório privado e copie [`runner/animate.yml`](runner/animate.yml) para `.github/workflows/animate.yml` dele. Ele baixa este estúdio sozinho.
+2. No privado, abra **Settings > Actions > Runners > New self-hosted runner** e escolha **Windows**.
+3. Abra o PowerShell **sem** ser como administrador e rode os comandos que a página mostra. O código que aparece ali é secreto: não mande para ninguém.
+4. Quando perguntar por **labels**, escreva `blender`. Quando perguntar se quer rodar como serviço, responda **N**.
+5. Rode `.\run.cmd`. Com a janela aberta, o computador aceita trabalhos. Fechou a janela, parou.
 
-Deixe o notebook na tomada e sem suspender durante o render.
+Para renderizar, no privado: **Actions > Renderizar animação > Run workflow**. O MP4 fica nos artifacts da execução por 14 dias. Se falhar, a página mostra o erro e o artifact traz `erro.txt` com o traceback completo.
 
-> **Mantenha este repositório privado enquanto o runner existir.** Num repositório público, um estranho poderia rodar código no seu computador. Quem tem acesso de escrita aqui também pode.
+Deixe o computador na tomada e sem suspender durante o render. O que entrar na `main` daqui roda no computador do runner, então leia cada PR antes de aceitar.
 
 ## Criar uma cena com IA
 
@@ -66,7 +67,7 @@ Copie `specs/exemplo.json` e mude. Tudo em metros e graus.
 | `beats` | A narrativa: trechos com `inicio`, `fim` e, se quiser, `legenda` |
 | `audio` | Caminho de um arquivo do repositório, ou `null` |
 
-No notebook (NVIDIA MX110), um quadro em 720p da cena de teste levou 6,7 s no EEVEE, 25,7 s no Cycles com a placa e 50,7 s no Cycles com o processador. Por isso o padrão é o EEVEE; escolha `CYCLES` quando quiser luz e reflexos mais fiéis.
+Num notebook com i7-8550U e NVIDIA MX110, um quadro em 720p da cena de teste levou 6,7 s no EEVEE sem traçado de raios, 25,7 s no Cycles com a placa e 50,7 s no Cycles com o processador. Por isso o padrão é o EEVEE, agora com traçado de raios para os reflexos, o que deixa cada quadro um pouco mais lento; escolha `CYCLES` quando quiser luz e reflexos mais fiéis.
 
 `EEVEE_NEXT` vale como opção, mas no Blender 5 o nome interno virou `BLENDER_EEVEE`; o script troca sozinho. Os pedaços (`chunk_size`) rodam em sequência: servem para retomar depois de uma falha, não para acelerar.
 
