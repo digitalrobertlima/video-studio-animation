@@ -1,0 +1,98 @@
+"""Renderiza um intervalo de quadros de um .blend em PNG.
+
+Uso:
+  blender --background --python-exit-code 1 --python blender/render_frames.py -- \
+      --blend saida/cena.blend --start 1 --end 24 --engine CYCLES --out saida/frames
+
+Quadro que já existe é pulado: dá para parar e continuar depois.
+"""
+import argparse
+import os
+import sys
+import time
+from pathlib import Path
+
+import bpy
+
+
+def escolher_motor(cena, nome):
+    # EEVEE_NEXT existiu do Blender 4.2 ao 4.5. No 5.0 o nome interno virou BLENDER_EEVEE.
+    if nome == "CYCLES":
+        cena.render.engine = "CYCLES"
+    else:
+        cena.render.engine = "BLENDER_EEVEE" if bpy.app.version >= (5, 0, 0) else "BLENDER_EEVEE_NEXT"
+
+
+def configurar_cycles(cena, amostras, dispositivo, denoise):
+    cena.cycles.samples = amostras
+    cena.cycles.use_denoising = denoise
+    if denoise:
+        cena.cycles.denoiser = "OPENIMAGEDENOISE"
+    cena.cycles.device = "CPU"
+    if dispositivo == "CPU":
+        return "CPU"
+    pref = bpy.context.preferences.addons["cycles"].preferences
+    for tipo in ("OPTIX", "CUDA"):
+        try:
+            pref.compute_device_type = tipo
+            pref.get_devices()
+        except Exception:
+            continue
+        placas = [d for d in pref.devices if d.type == tipo]
+        if placas:
+            for d in pref.devices:
+                d.use = d.type == tipo
+            cena.cycles.device = "GPU"
+            return f"{placas[0].name} ({tipo})"
+    if dispositivo == "GPU":
+        raise RuntimeError("nenhuma placa NVIDIA compatível encontrada; use --device AUTO ou CPU")
+    return "CPU"
+
+
+def main():
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    p = argparse.ArgumentParser(prog="render_frames.py")
+    p.add_argument("--blend", required=True)
+    p.add_argument("--start", type=int, required=True)
+    p.add_argument("--end", type=int, required=True)
+    p.add_argument("--engine", choices=["CYCLES", "EEVEE_NEXT", "EEVEE"], default="CYCLES")
+    p.add_argument("--out", required=True)
+    p.add_argument("--samples", type=int, help="padrão: o valor da spec")
+    p.add_argument("--device", choices=["AUTO", "GPU", "CPU"], default="AUTO")
+    p.add_argument("--no-denoise", action="store_true")
+    a = p.parse_args(argv)
+    if a.start > a.end:
+        p.error("--start não pode ser maior que --end")
+
+    bpy.ops.wm.open_mainfile(filepath=str(Path(a.blend).resolve()))
+    cena = bpy.context.scene
+    amostras = a.samples or int(cena.get("amostras", 64))
+    escolher_motor(cena, a.engine)
+    if a.engine == "CYCLES":
+        onde = configurar_cycles(cena, amostras, a.device, not a.no_denoise)
+    else:  # o EEVEE reduz ruído por conta própria, com amostras no tempo
+        cena.eevee.taa_render_samples = amostras
+        onde = "placa de vídeo"
+    cena.render.image_settings.file_format = "PNG"
+    cena.render.image_settings.color_mode = "RGB"
+    cena.render.use_file_extension = False
+
+    saida = Path(a.out).resolve()
+    saida.mkdir(parents=True, exist_ok=True)
+    print(f"[estudio] {a.engine}, {amostras} amostras, em {onde}", flush=True)
+    for quadro in range(a.start, a.end + 1):
+        final = saida / f"{quadro:05d}.png"
+        if final.exists():
+            print(f"[estudio] quadro {quadro} já existe, pulando", flush=True)
+            continue
+        parcial = saida / f"parcial-{quadro:05d}.png"
+        cena.frame_set(quadro)
+        cena.render.filepath = str(parcial)
+        inicio = time.time()
+        bpy.ops.render.render(write_still=True)
+        os.replace(parcial, final)  # só ganha o nome final quando está inteiro
+        print(f"[estudio] quadro {quadro} pronto em {time.time() - inicio:.1f} s", flush=True)
+
+
+if __name__ == "__main__":
+    main()

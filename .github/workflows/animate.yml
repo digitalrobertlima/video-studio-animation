@@ -1,0 +1,54 @@
+name: Renderizar animação
+
+on:
+  workflow_dispatch:
+    inputs:
+      spec_path:
+        description: Arquivo da cena, dentro de specs/
+        required: true
+        default: specs/exemplo.json
+      engine:
+        description: Motor de render
+        type: choice
+        options: [CYCLES, EEVEE_NEXT]
+        default: CYCLES
+      chunk_size:
+        description: Quadros por pedaço
+        required: true
+        default: "24"
+
+permissions:
+  contents: read
+
+# Um render por vez. O próximo espera na fila.
+concurrency:
+  group: render
+  cancel-in-progress: false
+
+jobs:
+  render:
+    # Só roda no computador do Robert. Nunca use este runner num repositório público.
+    runs-on: [self-hosted, Windows, blender]
+    timeout-minutes: 1440
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Os pedaços rodam em sequência dentro de estudio.py: com um runner só, uma matrix não aceleraria nada.
+      - name: Montar a cena, renderizar e gerar o MP4
+        shell: cmd
+        env:
+          ESTUDIO_SPEC: ${{ inputs.spec_path }}
+          ESTUDIO_ENGINE: ${{ inputs.engine }}
+          ESTUDIO_CHUNK: ${{ inputs.chunk_size }}
+        run: '"%ProgramFiles%\Blender Foundation\Blender 5.2\5.2\python\bin\python.exe" scripts\estudio.py'
+
+      - name: Guardar vídeo, log e erro
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: video-${{ github.run_number }}
+          path: saida/
+          if-no-files-found: warn
+          retention-days: 14
