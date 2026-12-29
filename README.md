@@ -76,3 +76,7 @@ Num notebook com i7-8550U e NVIDIA MX110, um quadro em 720p da cena de teste lev
 - **Vai bem:** cenários simples, luz, câmera, textos, objetos com movimento, ciclos e animação por fórmula.
 - **Precisa da sua direção:** ritmo, enquadramento e estilo. Ele não vê o vídeo inteiro como você vê; peça quadros de prova antes do render final.
 - **Ainda é fraco:** esqueleto de personagem (rigging), pesos de pele, rostos, roupas e andar natural. Para personagem, parta de um modelo já com esqueleto e de movimentos prontos, como os do Mixamo.
+
+## Licença
+
+[MIT](LICENSE). Use, mude e venda à vontade, mantendo o aviso de autoria.
