@@ -34,6 +34,16 @@ $b = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
 & $b --background --python-exit-code 1 --python blender\render_frames.py -- --blend saida\cena.blend --start 1 --end 24 --engine CYCLES --out saida\frames
 ```
 
+## Acompanhar o render
+
+![A página no celular: renderizando, vídeo pronto e erro](docs/acompanhar.jpg)
+
+Quando o render começa, uma página abre sozinha no computador, com a última imagem pronta, a porcentagem e o tempo que falta. No fim ela vira o tocador do vídeo.
+
+No celular, na mesma rede Wi-Fi, abra o endereço que aparece na própria página. Na primeira vez, o Windows pergunta se o Python pode usar a rede: permita só em **redes privadas**.
+
+A página não aceita comandos e não passa pela internet, mas quem estiver na sua Wi-Fi consegue abrir. Ela desliga sozinha depois de 2 horas sem uso. Para não ligar, defina `ESTUDIO_PAINEL=0`.
+
 ## Pedir vídeos pelo celular
 
 O GitHub pode mandar o trabalho para o seu computador, por um programa chamado runner. **Nunca registre o runner num repositório público:** um estranho poderia rodar código na sua máquina. Use um repositório privado, separado deste.

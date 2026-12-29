@@ -9,11 +9,17 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
+import time
 import traceback
+import urllib.request
+import webbrowser
 from pathlib import Path
+
+import painel
 
 RAIZ = Path(__file__).resolve().parent.parent
 WINDOWS = os.name == "nt"
@@ -21,6 +27,74 @@ WINDOWS = os.name == "nt"
 
 class Falha(RuntimeError):
     pass
+
+
+class Progresso:
+    """Guarda num arquivo o que a página de acompanhamento mostra. Nunca derruba o render."""
+
+    def __init__(self, trabalho):
+        self.arquivo = trabalho / "progresso.json"
+        self.dados = {"inicio": time.time()}
+        self.tempos = []
+
+    def mudar(self, **novos):
+        self.dados.update(novos, atualizado=time.time())
+        temporario = self.arquivo.with_suffix(".tmp")
+        for _ in range(5):
+            try:
+                temporario.write_text(json.dumps(self.dados), encoding="utf-8")
+                os.replace(temporario, self.arquivo)
+                return
+            except OSError:  # no Windows, a troca falha se a página estiver lendo bem nessa hora
+                time.sleep(0.05)
+
+    def ler_linha(self, linha):
+        m = re.match(r"\[estudio\] quadro (\d+) pronto em ([\d.]+) s", linha)
+        if not m:
+            return
+        self.tempos = [*self.tempos, float(m[2])][-10:]
+        media = sum(self.tempos) / len(self.tempos)
+        feitos, total = self.dados["feitos"] + 1, self.dados["total"]
+        self.mudar(feitos=feitos, quadro=int(m[1]), por_quadro=round(media, 1))
+        print(f"[estudio] {feitos} de {total} ({feitos * 100 // total}%), faltam uns {(total - feitos) * media / 60:.0f} min", flush=True)
+
+
+def ligar_painel(trabalho):
+    """Põe a página no ar, se ainda não estiver, e abre no navegador deste computador se ninguém estiver olhando."""
+    if os.environ.get("ESTUDIO_PAINEL") == "0":
+        return
+    local = f"http://127.0.0.1:{painel.PORTA}"
+
+    def perguntar():
+        try:
+            with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(f"{local}/versao", timeout=2) as r:
+                return json.load(r)
+        except (OSError, ValueError):
+            return None
+
+    try:
+        estado = perguntar()
+        if not estado:
+            # A página continua no ar depois do render, para você ver o vídeo. O runner fecha no fim tudo o que tem
+            # RUNNER_TRACKING_ID, por isso ela nasce sem essa variável. Desliga sozinha depois de 2 horas parada.
+            env = {k: v for k, v in os.environ.items() if k != "RUNNER_TRACKING_ID"}
+            solto = {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP} if WINDOWS else {"start_new_session": True}
+            subprocess.Popen([sys.executable, str(RAIZ / "scripts" / "painel.py"), str(trabalho)], cwd=trabalho, env=env,
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **solto)
+            for _ in range(20):
+                time.sleep(0.5)
+                estado = perguntar()
+                if estado:
+                    break
+        if not estado:
+            print("[estudio] a página de acompanhamento não abriu; o render segue normal", flush=True)
+            return
+        print(f"[estudio] acompanhe neste computador: {local}\n"
+              f"[estudio] acompanhe no celular, na mesma rede Wi-Fi: http://{painel.endereco()}:{painel.PORTA}", flush=True)
+        if WINDOWS and not estado["olhando"]:
+            webbrowser.open(local)
+    except Exception as erro:
+        print(f"[estudio] a página de acompanhamento não abriu ({erro}); o render segue normal", flush=True)
 
 
 def achar(nome, variavel, candidatos, ajuda):
@@ -54,7 +128,7 @@ def achar_bash():
     return achar("bash", "ESTUDIO_BASH", git, "")
 
 
-def rodar(comando, log, env=None):
+def rodar(comando, log, env=None, a_cada_linha=None):
     """Mostra a saída ao vivo e guarda tudo no log."""
     linhas = []
     with open(log, "a", encoding="utf-8") as f:
@@ -66,6 +140,8 @@ def rodar(comando, log, env=None):
             f.flush()
             linhas.append(linha)
             print(linha, end="", flush=True)
+            if a_cada_linha:
+                a_cada_linha(linha)
         codigo = p.wait()
     if codigo:
         raise Falha(f"o comando terminou com código {codigo}:\n{' '.join(map(str, comando))}\n\n"
@@ -91,8 +167,10 @@ def impressao_digital(spec, a):
     return h.hexdigest()[:8]
 
 
-def produzir(a, trabalho):
+def produzir(a, trabalho, progresso):
     spec, dados = carregar(a.spec)
+    progresso.mudar(cena=spec.stem, motor=a.engine, estado="montando")
+    ligar_painel(trabalho)
     ini, fim = dados["frames"]["inicio"], dados["frames"]["fim"]
     audio = None
     if dados.get("audio"):
@@ -112,6 +190,9 @@ def produzir(a, trabalho):
     print(f"[estudio] quadros guardados em {frames}", flush=True)
     rodar([*base, RAIZ / "blender" / "build_scene.py", "--", "--spec", spec, "--out-blend", blend], log)
 
+    prontos = [q for q in range(ini, fim + 1) if (frames / f"{q:05d}.png").exists()]
+    progresso.mudar(estado="renderizando", pasta=pasta.name, total=fim - ini + 1, feitos=len(prontos),
+                    quadro=prontos[-1] if prontos else None)
     pedacos = [(q, min(q + a.chunk_size - 1, fim)) for q in range(ini, fim + 1, a.chunk_size)]
     for n, (p, u) in enumerate(pedacos, 1):
         if all((frames / f"{q:05d}.png").exists() for q in range(p, u + 1)):
@@ -122,14 +203,17 @@ def produzir(a, trabalho):
                "--engine", a.engine, "--out", frames, "--device", a.device]
         if a.samples:
             cmd += ["--samples", a.samples]
-        rodar(cmd, log)
+        rodar(cmd, log, a_cada_linha=progresso.ler_linha)
     faltam = [q for q in range(ini, fim + 1) if not (frames / f"{q:05d}.png").exists()]
     if faltam:
         raise Falha(f"faltaram quadros: {faltam}")
 
+    progresso.mudar(estado="juntando")
     video = a.saida / f"{spec.stem}.mp4"
     cmd = [bash, (RAIZ / "scripts" / "assemble_video.sh").as_posix(), frames.as_posix(), dados["fps"], ini, video.as_posix()]
     rodar(cmd + ([audio.as_posix()] if audio else []), log, {**os.environ, "FFMPEG": Path(ffmpeg).as_posix()})
+    shutil.copyfile(video, pasta / "video.mp4")
+    progresso.mudar(estado="pronto")
     print(f"[estudio] FIM: {video}", flush=True)
 
 
@@ -161,10 +245,13 @@ def main():
         (a.saida / velho).unlink(missing_ok=True)
     # Fora do repositório: o checkout do GitHub limpa a pasta dele e apagaria os quadros já prontos.
     trabalho = Path(os.environ.get("ESTUDIO_TRABALHO") or Path.home() / "estudio-video").resolve()
+    trabalho.mkdir(parents=True, exist_ok=True)
+    progresso = Progresso(trabalho)
     try:
-        produzir(a, trabalho)
+        produzir(a, trabalho, progresso)
     except Exception:
         texto = traceback.format_exc()
+        progresso.mudar(estado="erro", erro=texto[-3000:])
         (a.saida / "erro.txt").write_text(texto, encoding="utf-8")
         print(texto, file=sys.stderr, flush=True)
         resumir(f"## O render falhou\n\n```text\n{texto[-6000:]}\n```\n\nO texto completo está em erro.txt, nos artifacts. "

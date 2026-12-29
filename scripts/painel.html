@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0e18">
+<title>Estúdio</title>
+<style>
+:root { color-scheme: dark; --fundo:#0b0e18; --painel:#141a2a; --linha:#26304a; --texto:#eef1f8; --fraco:#9aa6c0; --ouro:#ffb547; --erro:#ff8a7a; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--fundo); color: var(--texto); font: 16px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; min-height: 100dvh;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
+main { max-width: 1160px; margin: auto; display: grid; gap: 20px; }
+header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+h1 { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+.fraco { color: var(--fraco); font-size: 14px; }
+.tela { background: #000; border-radius: 14px; overflow: hidden; aspect-ratio: 16/9; max-height: 72dvh; width: 100%; display: grid; place-items: center; }
+.tela > * { width: 100%; height: 100%; object-fit: contain; grid-area: 1/1; }
+.tela p { height: auto; padding: 24px; text-align: center; color: var(--fraco); }
+[hidden] { display: none !important; }
+.numero { font-size: clamp(56px, 18vw, 88px); line-height: 1; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.estado { font-size: 18px; margin-top: 6px; }
+.barra { height: 10px; background: var(--linha); border-radius: 9px; overflow: hidden; margin: 18px 0; }
+.barra i { display: block; height: 100%; width: 0; background: var(--ouro); border-radius: 9px; transition: width .6s ease; }
+dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+dt { color: var(--fraco); font-size: 13px; }
+dd { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.baixar { display: block; text-align: center; background: var(--ouro); color: #1c1200; font-weight: 600; text-decoration: none; border-radius: 12px; padding: 14px; margin-top: 20px; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--painel); border-radius: 12px; padding: 14px; color: var(--erro); font-size: 13px; margin-top: 16px; max-height: 40dvh; overflow: auto; }
+h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+ul { list-style: none; padding: 0; }
+li a { display: flex; justify-content: space-between; gap: 12px; padding: 13px 0; color: var(--texto); text-decoration: none; border-top: 1px solid var(--linha); }
+a:focus-visible { outline: 3px solid var(--ouro); outline-offset: 3px; border-radius: 6px; }
+.celular { background: var(--painel); border-radius: 12px; padding: 14px; }
+.celular b { display: block; font-size: 20px; overflow-wrap: anywhere; user-select: all; }
+@media (min-width: 900px) { .meio { display: grid; grid-template-columns: 1.7fr 1fr; gap: 32px; align-items: center; } .numero { font-size: 80px; } }
+@media (max-width: 899px) { .meio { display: grid; gap: 20px; } }
+@media (prefers-reduced-motion: reduce) { .barra i { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header><h1 id="cena">Estúdio</h1><span class="fraco" id="sinal" role="status"></span></header>
+  <div class="meio">
+    <div class="tela"><p id="vazio">A primeira imagem aparece aqui.</p><img id="quadro" alt="Último quadro pronto" hidden><video id="video" controls playsinline loop hidden></video></div>
+    <section>
+      <div class="numero" id="pct">0%</div>
+      <p class="estado" id="estado">Procurando o render…</p>
+      <div class="barra" role="progressbar" aria-label="Progresso do render" aria-valuemin="0" aria-valuemax="100" id="barra"><i></i></div>
+      <dl><div><dt>Quadros</dt><dd id="feitos">–</dd></div><div><dt>Por quadro</dt><dd id="ritmo">–</dd></div><div><dt id="rotulo">Falta</dt><dd id="falta">–</dd></div></dl>
+      <a class="baixar" id="baixar" hidden>Baixar o vídeo</a>
+      <pre id="erro" hidden></pre>
+    </section>
+  </div>
+  <section id="outros" hidden><h2>Vídeos prontos</h2><ul id="lista"></ul></section>
+  <p class="celular fraco" id="celular" hidden>Para ver no celular, na mesma rede Wi-Fi, abra:<b></b></p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const nomes = { vazio: 'Nenhum render ainda', montando: 'Montando a cena', renderizando: 'Renderizando', juntando: 'Juntando o vídeo', pronto: 'Vídeo pronto', erro: 'O render parou com erro' };
+const tempo = (s) => { s = Math.max(0, Math.round(s)); if (s < 60) return `${s} s`; const m = Math.round(s / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+let imagem = '', filme = '', listados = '', falhas = 0;
+
+function mostrar(d) {
+  const total = d.total || 0, feitos = d.feitos || 0, fim = d.estado === 'pronto';
+  // Mais de 10 minutos sem notícia: o notebook suspendeu ou a janela foi fechada.
+  const parado = ['montando', 'renderizando', 'juntando'].includes(d.estado) && d.agora - d.atualizado > 600;
+  const pct = fim ? 100 : total ? Math.min(99, Math.floor(feitos / total * 100)) : 0;
+  $('cena').textContent = d.cena ? `Cena ${d.cena}` : 'Estúdio';
+  $('pct').textContent = `${pct}%`;
+  $('estado').textContent = parado ? 'Sem notícia há mais de 10 minutos. Veja se o notebook está ligado.' : d.estado === 'renderizando' && !d.por_quadro ? 'Preparando o primeiro quadro' : nomes[d.estado] || d.estado;
+  $('barra').firstElementChild.style.width = `${pct}%`; $('barra').setAttribute('aria-valuenow', pct);
+  $('feitos').textContent = total ? `${feitos} de ${total}` : '–';
+  $('ritmo').textContent = d.por_quadro ? `${d.por_quadro.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s` : '–';
+  $('rotulo').textContent = fim ? 'Levou' : 'Falta';
+  $('falta').textContent = fim ? tempo(d.atualizado - d.inicio) : d.estado === 'renderizando' && d.por_quadro && !parado ? tempo((total - feitos) * d.por_quadro) : '–';
+  document.title = d.estado === 'vazio' ? 'Estúdio' : fim ? 'Vídeo pronto' : `${pct}% · ${d.cena}`;
+  const src = d.quadro != null && d.pasta ? `/quadro/${d.pasta}/${String(d.quadro).padStart(5, '0')}.png` : '';
+  if (src !== imagem) { imagem = src; if (src) $('quadro').src = src; }
+  $('quadro').hidden = !src || fim; $('vazio').hidden = !!src || fim;
+  const v = fim ? `/video/${d.pasta}.mp4` : '', chave = v + (fim ? d.atualizado : '');
+  if (chave !== filme) { filme = chave; if (v) { $('video').src = v; $('baixar').href = v; $('baixar').download = `${d.cena}.mp4`; } else $('video').removeAttribute('src'); }
+  $('video').hidden = $('baixar').hidden = !fim;
+  $('erro').hidden = d.estado !== 'erro'; $('erro').textContent = d.erro || '';
+  const outros = d.videos.filter((x) => !(fim && x.id === d.pasta)), lista = JSON.stringify(outros);
+  if (lista !== listados) {
+    listados = lista; $('outros').hidden = !outros.length;
+    $('lista').replaceChildren(...outros.map((x) => {
+      const li = document.createElement('li'), a = document.createElement('a'), n = document.createElement('span'), q = document.createElement('span');
+      a.href = `/video/${x.id}.mp4`; n.textContent = x.id.replace(/-[0-9a-f]{8}$/, ''); q.className = 'fraco';
+      q.textContent = new Date(x.quando * 1000).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+      a.append(n, q); li.append(a); return li;
+    }));
+  }
+  const aqui = ['localhost', '127.0.0.1'].includes(location.hostname);
+  $('celular').hidden = !aqui || d.endereco.includes('127.0.0.1'); $('celular').querySelector('b').textContent = d.endereco;
+}
+async function buscar() {
+  try {
+    const r = await fetch('/progresso.json', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    mostrar(await r.json()); falhas = 0; $('sinal').textContent = 'Ao vivo';
+  } catch { if (++falhas > 2) $('sinal').textContent = 'Sem contato com o notebook'; }
+  setTimeout(buscar, 2000);
+}
+buscar();
+</script>
+</body>
+</html>
