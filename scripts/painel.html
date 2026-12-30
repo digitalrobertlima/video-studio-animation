@@ -72,8 +72,8 @@ label { display: block; margin-bottom: 12px; font-size: 14px; color: var(--fraco
 label input, label textarea { margin-top: 4px; font-size: 16px; color: var(--texto); }
 .codigo { text-align: center; font-size: 34px; letter-spacing: .3em; font-weight: 650; padding-left: calc(14px + .3em); }
 .termo { display: grid; gap: 6px; background: var(--painel); border-radius: 16px; padding: 14px 16px; }
-.termo div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-.termo b { font-size: 26px; font-variant-numeric: tabular-nums; }
+.termo > div:not([class]) { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.termo > div > b { font-size: 26px; font-variant-numeric: tabular-nums; }
 .termo .barra { margin: 4px 0; }
 .quente i { background: var(--erro); }
 .medidas { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
@@ -116,10 +116,10 @@ const tempo = (s) => { s = Math.max(0, Math.round(s)); if (s < 60) return `${s} 
 const quando = (t) => new Date(t * 1000).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const espaco = (b) => b > 1e9 ? `${(b / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} GB` : `${Math.max(1, Math.round(b / 1e6))} MB`;
 const QUALIDADE = { previa: 'Prévia', final: 'Final' };
-const nomeCena = (id) => { const n = id.replace(/^meu-/, '').replace(/-\d{4}-\d{6}$/, '').replaceAll('-', ' '); return n[0].toUpperCase() + n.slice(1); };
+const nomeCena = (id) => { const n = String(id).replace(/^meu-/, '').replace(/-\d{4}-\d{6}$/, '').replaceAll('-', ' '); return n[0].toUpperCase() + n.slice(1); };
 const memoria = { ler: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, por: (k, v) => { try { localStorage.setItem(k, v); } catch { /* sem armazenamento, só repete a apresentação */ } } };
 
-let D = null, tela = 'agora', passo = null, falhas = 0, desenho = '', aberto = null, confirmar = '';
+let D = null, tela = 'agora', passo = null, falhas = 0, desenho = '', aberto = null, confirmar = '', ajustando = null, comoLigar = false;
 
 function recado(texto) { $('recado').textContent = texto; $('recado').hidden = false; clearTimeout(recado.t); recado.t = setTimeout(() => { $('recado').hidden = true; }, 4500); }
 async function mandar(acao, dados = {}, dito) {
@@ -170,7 +170,13 @@ const boasVindas = [
 ];
 
 // ---- agora ----
-function agora() {
+const agora = () => h('div', {}, principal(), h('div', { id: 'ajuda' }, ajudando()));
+function ajudando() {
+  const ajuda = D.maquinas.filter(andando);
+  return ajuda.length > 0 ? [h('h2', {}, 'Ajudando agora'), h('div', { className: 'escolhas' }, ajuda.map((m) => h('button', { type: 'button', className: 'escolha', onclick: () => ir('notebook') },
+    h('span', {}, h('strong', {}, m.nome), h('span', { className: 'fraco' }, `${nomeCena(m.tarefa || 'trabalho')}, ${m.total ? `${Math.floor((m.feitos || 0) / m.total * 100)}%` : 'começando'}. ${fazendo(m)}`)))))] : [];
+}
+function principal() {
   const p = D.progresso, fim = p.estado === 'pronto', total = p.total || 0, feitos = p.feitos || 0;
   const pct = fim ? 100 : total ? Math.min(99, Math.floor(feitos / total * 100)) : 0;
   const caiu = ['montando', 'renderizando', 'juntando'].includes(p.estado) && !p.vivo;
@@ -296,6 +302,28 @@ function videos() {
 }
 
 // ---- notebook ----
+function andando(m) { return m.visto && D.agora - m.visto < 60 && ['montando', 'renderizando', 'juntando'].includes(m.estado); }
+function fazendo(m) {
+  if (!m.visto) return 'Ligado ao painel, ainda sem trabalho';
+  if (['montando', 'renderizando', 'juntando'].includes(m.estado)) {
+    if (!andando(m)) return `Sem notícia há ${tempo(D.agora - m.visto)}`;
+    return { calor: 'Esfriando. Volta sozinho.', bateria: 'Bateria baixa. Ligue na tomada.', pausa: 'Pausado' }[m.segurando] || (m.pausado ? 'Pausa depois desta imagem' : m.estado === 'renderizando' ? 'Renderizando' : m.estado === 'montando' ? 'Montando a cena' : 'Juntando o vídeo');
+  }
+  return `${{ pronto: 'Terminou', erro: 'Deu erro' }[m.estado] || 'Sem trabalho'} às ${quando(m.visto).slice(-5)}`;
+}
+function maquina(m) {
+  const pct = m.total ? Math.min(100, Math.floor((m.feitos || 0) / m.total * 100)) : 0, vivo = andando(m), graus = [m.placa != null && `Placa ${m.placa} °C`, m.processador != null && `Processador ${m.processador} °C`, m.bateria != null && `Bateria ${m.bateria}%`].filter(Boolean).join(', ');
+  return h('li', { className: 'termo' }, h('div', {}, h('strong', {}, m.nome), vivo && m.total && h('b', {}, `${pct}%`)),
+    h('span', {}, m.tarefa && vivo ? `${nomeCena(m.tarefa)}. ` : '', fazendo(m)), vivo && m.total && h('div', { className: 'barra', style: 'display:block' }, h('i', { style: `width:${pct}%` })),
+    h('span', { className: 'fraco' }, vivo && m.por_quadro && !m.segurando ? `Faltam uns ${tempo((m.total - m.feitos) * m.por_quadro)}. ` : '', vivo ? graus || 'Não informou a temperatura.' : ''),
+    h('div', { className: 'par', style: 'margin-top:6px' }, m.pausado ? botao('Continuar', () => mandar('maquina', { id: m.id, pausado: false }), 'forte') : botao('Pausar', () => mandar('maquina', { id: m.id, pausado: true }, 'Ele para depois da imagem que está fazendo.')),
+      botao('Ajustes', () => { ajustando = ajustando === m.id ? null : m.id; desenhar(true); }, '', { 'aria-expanded': String(ajustando === m.id) })),
+    ajustando === m.id && h('div', { style: 'display:block' }, h('p', { className: 'fraco', style: 'margin:6px 0' }, 'Ritmo deste computador'),
+      h('div', { className: 'par', style: 'grid-template-columns:repeat(3,1fr);margin:0 0 10px' }, Object.entries(RITMO).map(([r, [nome]]) => h('button', { type: 'button', className: 'cartao', style: 'text-align:center;min-height:48px;background:var(--alto)', 'aria-pressed': String(m.ritmo === r), onclick: () => mandar('maquina', { id: m.id, ritmo: r }) }, nome))),
+      duasVezes(`maq${m.id}`, 'Tirar do painel', 'Tirar mesmo?', () => mandar('esquecer', { id: m.id }))));
+}
+const outros = () => [h('h2', {}, 'Outros computadores'), D.maquinas.length ? h('ul', { className: 'lista fila-larga' }, D.maquinas.map(maquina)) : h('p', { className: 'fraco' }, 'Nenhum outro PC ligado ao painel ainda.'),
+  h('details', { className: 'aviso', open: comoLigar, ontoggle: (e) => { comoLigar = e.target.open; } }, h('summary', {}, 'Ligar mais um computador'), h('p', { className: 'fraco', style: 'margin-top:8px' }, 'No outro PC, com o estúdio instalado e na mesma rede, abra ajudar.cmd (Windows) ou rode python3 scripts/ajudar.py (Linux). Ele pede o endereço e o código que estão na janela do painel.'))];
 function notebook() {
   const m = D.medida, r = D.ritmos[D.ajustes.ritmo];
   const termo = (nome, graus, limite, extra) => h('div', { className: 'termo' }, h('div', {}, h('span', {}, nome), h('b', {}, graus != null ? `${graus} °C` : '–')),
@@ -304,9 +332,10 @@ function notebook() {
   const caixa = (nome, valor, frase) => h('div', { className: 'termo' }, h('div', {}, h('span', {}, nome), h('b', {}, valor)), frase && h('span', { className: 'fraco' }, frase));
   const semSensor = m.quando && m.placa?.graus == null && m.processador == null;
   return h('div', {}, semSensor && h('div', { className: 'aviso' }, 'Este computador não informou nenhuma temperatura, então o painel não consegue parar pelo calor. O ritmo Leve ainda dá descanso entre as imagens.'),
-    h('div', { className: 'medidas' }, termo('Placa de vídeo', m.placa?.graus, r.placa, m.placa?.uso != null ? `. Em uso: ${m.placa.uso}%` : ''), termo('Processador', m.processador, r.processador, ''),
+    h('h2', { style: 'margin-top:0' }, 'Este notebook'), h('div', { className: 'medidas' }, termo('Placa de vídeo', m.placa?.graus, r.placa, m.placa?.uso != null ? `. Em uso: ${m.placa.uso}%` : ''), termo('Processador', m.processador, r.processador, ''),
     m.energia && caixa(m.energia.tomada ? 'Na tomada' : 'Na bateria', m.energia.bateria != null ? `${m.energia.bateria}%` : '–', 'Fora da tomada, para em 30%.'), m.memoria != null && caixa('Memória em uso', `${m.memoria}%`), m.livre && caixa('Espaço livre', espaco(m.livre))),
-  h('h2', {}, 'Ritmo'), escolherRitmo(),
+  outros(),
+  h('h2', {}, 'Ritmo deste notebook'), escolherRitmo(),
   D.comandar && [h('h2', {}, 'Espaço'), h('p', { className: 'fraco', style: 'margin-bottom:10px' }, 'Cada vídeo guarda as imagens soltas que o formaram. Apagar libera espaço, e o vídeo continua.'),
     duasVezes('limpar', 'Apagar as imagens soltas', 'Apagar mesmo?', async () => { const x = await mandar('limpar'); if (x) recado(`Liberou ${espaco(x.liberou)}.`); })],
   h('h2', {}, 'Aparelhos que podem entrar'), D.codigo && h('div', { className: 'aviso' }, h('p', { className: 'fraco' }, `No celular, na mesma Wi-Fi, abra ${D.endereco} e digite:`), h('span', { className: 'grande' }, `${D.codigo.slice(0, 3)} ${D.codigo.slice(3)}`)),
@@ -317,7 +346,7 @@ function notebook() {
 // ---- moldura ----
 const TELAS = {
   agora: ['Agora', agora, 'M8 5v14l11-7z'], criar: ['Criar', criar, 'M12 5v14M5 12h14'], fila: ['Fila', fila, 'M4 6h16M4 12h16M4 18h10'],
-  videos: ['Vídeos', videos, 'M4 5h16v14H4zM4 10h16M9 5v5M15 5v5'], notebook: ['Notebook', notebook, 'M5 5h14v10H5zM2 19h20'],
+  videos: ['Vídeos', videos, 'M4 5h16v14H4zM4 10h16M9 5v5M15 5v5'], notebook: ['PCs', notebook, 'M5 5h14v10H5zM2 19h20'],
 };
 function ir(nova) { tela = nova; confirmar = ''; if (nova !== 'criar') passo = null; if (nova !== 'videos') aberto = null; desenhar(true); scrollTo(0, 0); }
 function menu() {
@@ -331,9 +360,10 @@ function desenhar(forcar) {
   const etapa = Number(memoria.ler('estudio-inicio') || 0), novo = D.comandar && etapa < boasVindas.length;
   // Só redesenha quando algo da tela mudou: assim o vídeo não recomeça e o texto digitado não some.
   const p = D.progresso, usa = { agora: [p.estado, p.vivo, p.quadro, p.feitos, p.segurando, p.por_quadro, D.ajustes, D.fila.map((i) => i.estado)], criar: [passo?.tipo === 'qualidade' || !passo ? [D.cenas, D.videos.length] : 0],
-    fila: [D.fila, D.ajustes], videos: [aberto ? D.videos.some((v) => v.id === aberto) : D.videos], notebook: [{ ...D.medida, quando: 0 }, D.ajustes, D.aparelhos, D.codigo] }[tela];
+    fila: [D.fila, D.ajustes], videos: [aberto ? D.videos.some((v) => v.id === aberto) : D.videos], notebook: [{ ...D.medida, quando: 0 }, D.ajustes, D.aparelhos, D.codigo, D.maquinas.map((m) => [{ ...m, visto: 0 }, fazendo(m)])] }[tela];
   const chave = JSON.stringify([tela, novo && etapa, usa, novo && D.ajustes]);
-  if (!forcar && chave === desenho) return;
+  // Os outros PCs mudam a toda hora: atualizam à parte, para não reiniciar o vídeo que está tocando.
+  if (!forcar && chave === desenho) { if ($('ajuda')) $('ajuda').replaceChildren(...ajudando().flat(9)); return; }
   desenho = chave;
   document.body.classList.toggle('sem-menu', novo); $('menu').hidden = novo;
   $('titulo').textContent = novo ? 'Estúdio' : TELAS[tela][0];

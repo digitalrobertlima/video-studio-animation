@@ -73,6 +73,7 @@ class Portaria:
         return a if isinstance(a, list) else []
 
     def quem(self, cookie):
+        """O aparelho dono deste cookie, ou None."""
         try:
             c = SimpleCookie(cookie or "").get("estudio")
         except CookieError:
@@ -80,9 +81,9 @@ class Portaria:
         if not c:
             return None
         resumo = hashlib.sha256(c.value.encode()).hexdigest()
-        return next((a["id"] for a in self.lista() if secrets.compare_digest(a["resumo"], resumo)), None)
+        return next((a for a in self.lista() if secrets.compare_digest(a["resumo"], resumo)), None)
 
-    def entrar(self, codigo, navegador):
+    def entrar(self, codigo, navegador, ajudante=None):
         with self.trava:
             if time.time() < self.espera:
                 raise Recusa("Muitos erros seguidos. Espere um minuto e use o código novo que está no computador.", 429)
@@ -95,6 +96,8 @@ class Portaria:
             chave = secrets.token_urlsafe(32)
             nome = next((n for n in ("iPhone", "iPad", "Android", "Windows", "Mac", "Linux") if n in navegador), "Aparelho")
             novo = {"id": secrets.token_hex(4), "nome": nome, "resumo": hashlib.sha256(chave.encode()).hexdigest(), "desde": time.time()}
+            if ajudante:  # outro computador: só pode contar o que está fazendo
+                novo.update(nome=limpar(ajudante, 40) or "Computador", ajudante=True)
             saude.gravar(self.arquivo, [*self.lista(), novo][-20:])
             self.novo_codigo()
             return chave
@@ -102,6 +105,66 @@ class Portaria:
     def esquecer(self, qual):
         with self.trava:
             saude.gravar(self.arquivo, [a for a in self.lista() if a["id"] != qual])
+
+
+def limpar(texto, tamanho):
+    return "".join(c for c in texto if c.isprintable()).strip()[:tamanho] if isinstance(texto, str) else ""
+
+
+def entre(n, maximo):
+    return n if isinstance(n, (int, float)) and not isinstance(n, bool) and 0 <= n <= maximo else None
+
+
+def dicionario(d):
+    return d if isinstance(d, dict) else {}
+
+
+class Maquinas:
+    """Os outros computadores. Eles contam o que fazem; daqui só sai "pause" e o ritmo. As tarefas vêm do GitHub, não do painel."""
+
+    def __init__(self, pasta):
+        self.arquivo = pasta / "maquinas.json"
+        self.trava = threading.Lock()
+        self.estados = {}
+        self.escolhas = dicionario(saude.ler(self.arquivo, {}))
+
+    def ordem(self, qual):
+        e = dicionario(self.escolhas.get(qual))
+        return {"pausado": e.get("pausado") is True, "ritmo": e["ritmo"] if e.get("ritmo") in saude.RITMOS else None}
+
+    def contar(self, qual, d):
+        m = dicionario(d.get("medida"))
+        placa, energia = dicionario(m.get("placa")), dicionario(m.get("energia"))
+        with self.trava:
+            self.estados[qual] = {
+                "tarefa": limpar(d.get("tarefa"), 60), "estado": d["estado"] if d.get("estado") in (*ATIVOS, "pronto", "erro") else "vazio",
+                "feitos": entre(d.get("feitos"), 10**7), "total": entre(d.get("total"), 10**7), "por_quadro": entre(d.get("por_quadro"), 10**5),
+                "segurando": d["segurando"] if d.get("segurando") in ("calor", "bateria", "pausa") else None,
+                "placa": entre(placa.get("graus"), 150), "processador": entre(m.get("processador"), 150),
+                "bateria": entre(energia.get("bateria"), 100) if energia.get("tomada") is False else None, "visto": time.time()}
+            return self.ordem(qual)
+
+    def escolher(self, qual, d, conhecidas):
+        if qual not in conhecidas:
+            raise Recusa("Esse computador não está mais ligado ao painel.", 404)
+        novo = {}
+        if "pausado" in d:
+            if not isinstance(d["pausado"], bool):
+                raise Recusa("Valor inválido.")
+            novo["pausado"] = d["pausado"]
+        if "ritmo" in d:
+            if not isinstance(d["ritmo"], str) or d["ritmo"] not in saude.RITMOS:
+                raise Recusa("Escolha um ritmo da lista.")
+            novo["ritmo"] = d["ritmo"]
+        with self.trava:
+            self.escolhas = {k: v for k, v in self.escolhas.items() if k in conhecidas}
+            self.escolhas[qual] = {**self.ordem(qual), **novo}
+            saude.gravar(self.arquivo, self.escolhas)
+
+    def lista(self, aparelhos):
+        with self.trava:
+            return [{"id": a["id"], "nome": a["nome"], **self.estados.get(a["id"], {"estado": "vazio", "visto": None}), **self.ordem(a["id"])}
+                    for a in aparelhos if a.get("ajudante")]
 
 
 class Estudio:
@@ -408,7 +471,7 @@ ACOES = {
 class Pagina(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     timeout = 60
-    estudio = portaria = html = None  # preenchidos ao ligar
+    estudio = portaria = maquinas = html = None  # preenchidos ao ligar
 
     def log_message(self, *_):
         pass
@@ -455,7 +518,10 @@ class Pagina(BaseHTTPRequestHandler):
         return ip.is_private or ip.is_loopback
 
     def dono(self):
-        return self.daqui or bool(self.portaria.quem(self.headers.get("Cookie")))
+        if self.daqui:
+            return True
+        a = self.portaria.quem(self.headers.get("Cookie"))
+        return bool(a) and not a.get("ajudante")
 
     def do_GET(self):
         if not self.conferir():
@@ -471,8 +537,9 @@ class Pagina(BaseHTTPRequestHandler):
         if caminho == "/tudo.json":
             self.estudio.visto = time.time()
             corpo = self.estudio.tudo()
-            corpo["aparelhos"] = [{k: a[k] for k in ("id", "nome", "desde")} for a in self.portaria.lista()]
-            corpo["eu"] = self.portaria.quem(self.headers.get("Cookie"))
+            corpo["aparelhos"] = [{k: a[k] for k in ("id", "nome", "desde")} for a in self.portaria.lista() if not a.get("ajudante")]
+            corpo["maquinas"] = self.maquinas.lista(self.portaria.lista())
+            corpo["eu"] = (self.portaria.quem(self.headers.get("Cookie")) or {}).get("id")
             if self.daqui:
                 corpo["codigo"] = self.portaria.codigo  # só na tela do próprio computador
             return self.responder(corpo)
@@ -512,12 +579,20 @@ class Pagina(BaseHTTPRequestHandler):
         acao = self.path.removeprefix("/api/")
         try:
             if acao == "entrar":
-                chave = self.portaria.entrar(corpo.get("codigo"), self.headers.get("User-Agent", ""))
+                chave = self.portaria.entrar(corpo.get("codigo"), self.headers.get("User-Agent", ""), corpo.get("ajudante"))
                 print("[painel] um aparelho novo entrou", flush=True)
                 mostrar_codigo(self.portaria)
                 return self.responder({"ok": True}, Set_Cookie=f"estudio={chave}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict")
+            if acao == "estado":
+                a = self.portaria.quem(self.headers.get("Cookie"))
+                if not a or not a.get("ajudante"):
+                    raise Recusa("Ligue este computador de novo, com o ajudar.py.", 401)
+                return self.responder({"ok": True, **self.maquinas.contar(a["id"], corpo)})
             if not self.dono():
                 raise Recusa("Digite o código.", 401)
+            if acao == "maquina":
+                self.maquinas.escolher(corpo.get("id"), corpo, [a["id"] for a in self.portaria.lista() if a.get("ajudante")])
+                return self.responder({"ok": True})
             if acao == "esquecer":
                 self.portaria.esquecer(corpo.get("id"))
                 return self.responder({"ok": True})
@@ -600,7 +675,7 @@ def main():
     servidor = abrir_porta(a.comandar)
     estudio = Estudio(pasta, a.comandar)
     Pagina.html = Path(__file__).with_name("painel.html").read_bytes()  # lida uma vez: a pasta do script pode sumir depois
-    Pagina.estudio, Pagina.portaria = estudio, Portaria(pasta)
+    Pagina.estudio, Pagina.portaria, Pagina.maquinas = estudio, Portaria(pasta), Maquinas(pasta)
     for tarefa, dados in ((estudio.cuidar, ()), (estudio.medir_sempre, ()), *(() if a.comandar else ((desligar_parado, (servidor, estudio)),))):
         threading.Thread(target=tarefa, args=dados, daemon=True).start()
     if a.comandar:

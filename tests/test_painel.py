@@ -10,6 +10,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+import ajudar  # noqa: E402
 import criar  # noqa: E402
 import painel  # noqa: E402
 import saude  # noqa: E402
@@ -121,6 +122,15 @@ class Calor(unittest.TestCase):
         self.assertIsNone(saude.motivo({}, "normal", None))
 
 
+class Endereco(unittest.TestCase):
+    def test_so_rede_de_casa(self):
+        self.assertEqual(ajudar.arrumar_endereco(" 192.168.1.10 "), "http://192.168.1.10:8765")
+        self.assertEqual(ajudar.arrumar_endereco("http://10.0.0.2:9000/x"), "http://10.0.0.2:9000")
+        for ruim in ("8.8.8.8", "https://192.168.1.10", "site.com", "", "192.168.1.10:abc"):
+            with self.assertRaises(ValueError):
+                ajudar.arrumar_endereco(ruim)
+
+
 class Criar(Base):
     def test_todas_as_combinacoes_geram_cena_valida(self):
         for objeto in criar.OBJETOS:
@@ -146,6 +156,7 @@ class Rede(Base):
     def setUp(self):
         super().setUp()
         painel.Pagina.estudio, painel.Pagina.portaria, painel.Pagina.html = self.e, painel.Portaria(self.pasta), b"oi"
+        painel.Pagina.maquinas = painel.Maquinas(self.pasta)
         self.s = painel.ThreadingHTTPServer(("127.0.0.1", 0), painel.Pagina)
         self.s.daemon_threads = True
         threading.Thread(target=self.s.serve_forever, daemon=True).start()
@@ -218,6 +229,37 @@ class Rede(Base):
             self.assertEqual(self.pedir("POST", "/api/apagar-video", {"id": ruim}, Cookie=chave, X_Estudio="1")[0], 404)
         self.assertEqual(self.pedir("POST", "/api/apagar-video", {"id": "v1"}, Cookie=chave, X_Estudio="1")[0], 200)
         self.assertFalse((self.pasta / "v1").exists())
+
+    def ligar_ajudante(self):
+        local = f"http://127.0.0.1:{self.s.server_port}"
+        _, chave = ajudar.mandar(local, "entrar", {"codigo": painel.Pagina.portaria.codigo, "ajudante": "PC da sala"})
+        return local, chave
+
+    def test_ajudante_so_conta_o_que_faz(self):
+        local, chave = self.ligar_ajudante()
+        cookie = f"estudio={chave}"
+        self.assertEqual(self.pedir("GET", "/tudo.json", Cookie=cookie)[0], 401)
+        for acao in (*painel.ACOES, "maquina", "esquecer"):
+            self.assertEqual(self.pedir("POST", f"/api/{acao}", {}, Cookie=cookie, X_Estudio="1")[0], 401)
+        dono = self.entrar()
+        self.assertEqual(self.pedir("POST", "/api/estado", {}, Cookie=dono, X_Estudio="1")[0], 401)
+        for ruim in ({}, {"medida": 3, "estado": [], "segurando": {}, "feitos": "x", "tarefa": 1}, {"medida": {"placa": [], "energia": 1}}):
+            ajudar.mandar(local, "estado", ruim, chave)
+        ajudar.mandar(local, "estado", {"tarefa": "portal", "estado": "renderizando", "feitos": 3, "total": 9, "medida": {"placa": {"graus": 60}}}, chave)
+        m = json.loads(self.pedir("GET", "/tudo.json", Cookie=dono)[1])["maquinas"][0]
+        self.assertEqual((m["nome"], m["tarefa"], m["feitos"], m["placa"], m["pausado"]), ("PC da sala", "portal", 3, 60, False))
+
+    def test_pausa_e_ritmo_chegam_no_ajudante(self):
+        local, chave = self.ligar_ajudante()
+        dono = self.entrar()
+        qual = json.loads(self.pedir("GET", "/tudo.json", Cookie=dono)[1])["maquinas"][0]["id"]
+        self.assertEqual(self.pedir("POST", "/api/maquina", {"id": qual, "pausado": True, "ritmo": "leve"}, Cookie=dono, X_Estudio="1")[0], 200)
+        self.assertEqual(self.pedir("POST", "/api/maquina", {"id": "outra", "pausado": True}, Cookie=dono, X_Estudio="1")[0], 404)
+        saude.gravar(self.pasta / "central.json", {"endereco": local, "chave": chave})
+        fim, ordem = threading.Event(), {}
+        fim.set()
+        ajudar.avisar(self.pasta, type("P", (), {"dados": {"estado": "pronto", "cena": "portal"}}), ordem, fim)
+        self.assertEqual((ordem["pausado"], ordem["ritmo"]), (True, "leve"))
 
     def test_corpo_estranho_nao_derruba(self):
         chave = self.entrar()
