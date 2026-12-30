@@ -10,6 +10,7 @@ Com --fps diferente do da cena, --start e --end contam quadros do vídeo final, 
 a 12 FPS saem menos quadros, a 30 saem mais, inclusive entre dois quadros da cena.
 """
 import argparse
+import json
 import math
 import os
 import sys
@@ -53,6 +54,23 @@ def configurar_cycles(cena, amostras, dispositivo, denoise):
     return "CPU"
 
 
+def respirar(freio, ultimo):
+    """Antes de cada quadro: descansa, se o ritmo pedir, e espera enquanto o estudio.py mandar segurar (calor, bateria ou pausa)."""
+    primeira = True
+    while True:
+        try:
+            ordem = json.loads(Path(freio).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            ordem = {}
+        if primeira:
+            time.sleep(min(60, ultimo * ordem.get("descanso", 0)))
+            primeira = False
+        elif not ordem.get("parar"):
+            return
+        else:
+            time.sleep(1)
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     p = argparse.ArgumentParser(prog="render_frames.py")
@@ -65,6 +83,7 @@ def main():
     p.add_argument("--device", choices=["AUTO", "GPU", "CPU"], default="AUTO")
     p.add_argument("--fps", type=int, help="padrão: o valor da spec")
     p.add_argument("--escala", type=float, default=1, help="0.5 faz metade da largura e da altura")
+    p.add_argument("--freio", help="arquivo que o estudio.py usa para segurar o render entre dois quadros")
     p.add_argument("--no-denoise", action="store_true")
     a = p.parse_args(argv)
     if a.start > a.end:
@@ -90,11 +109,14 @@ def main():
     saida = Path(a.out).resolve()
     saida.mkdir(parents=True, exist_ok=True)
     print(f"[estudio] {a.engine}, {amostras} amostras, em {onde}", flush=True)
+    ultimo = 0
     for quadro in range(a.start, a.end + 1):
         final = saida / f"{quadro:05d}.png"
         if final.exists():
             print(f"[estudio] quadro {quadro} já existe, pulando", flush=True)
             continue
+        if a.freio:
+            respirar(a.freio, ultimo)
         parcial = saida / f"parcial-{quadro:05d}.png"
         if a.fps and a.fps != cena.render.fps:
             momento = cena.frame_start + (quadro - 1) * cena.render.fps / a.fps
@@ -105,7 +127,8 @@ def main():
         inicio = time.time()
         bpy.ops.render.render(write_still=True)
         os.replace(parcial, final)  # só ganha o nome final quando está inteiro
-        print(f"[estudio] quadro {quadro} pronto em {time.time() - inicio:.1f} s", flush=True)
+        ultimo = time.time() - inicio
+        print(f"[estudio] quadro {quadro} pronto em {ultimo:.1f} s", flush=True)
 
 
 if __name__ == "__main__":
