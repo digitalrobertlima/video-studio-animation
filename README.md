@@ -196,6 +196,8 @@ O workflow [`runner/capitulos.yml`](runner/capitulos.yml) põe os capítulos num
 
 A cena é [`cenas/caderno.py`](cenas/caderno.py) e o texto é [`cenas/episodios/01-caderno.json`](cenas/episodios/01-caderno.json). O campo `marcas` da spec diz em que quadro cada frase começa. A spec vem sem áudio: grave o texto com a sua voz ou com `narrar.py`, acerte as `marcas` e junte o som na montagem.
 
+Para trocar só a voz de um episódio pronto, sem renderizar de novo, use `python scripts/encaixar.py SPEC video.mp4 tempos.json som.m4a saida.mp4`. Ele acelera ou freia cada trecho para casar com a fala nova.
+
 ## Narração e trilha
 
 O roteiro fica em [`cenas/bitcoin-roteiro.json`](cenas/bitcoin-roteiro.json). A voz sai primeiro, e as imagens seguem os tempos dela.
