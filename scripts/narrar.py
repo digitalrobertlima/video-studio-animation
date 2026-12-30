@@ -4,7 +4,7 @@ Uso: python scripts/narrar.py cenas/bitcoin-roteiro.json SAIDA [--voz NOME] [--m
 
 Três caminhos:
   1. Vozes feitas no próprio PC, sem internet, que podem ir em vídeo comercial. --modelo aponta para a pasta dos arquivos:
-     leve (padrão), media, grave, clara: Supertonic 3 (OpenRAIL-M: é obrigatório avisar que a voz é gerada por máquina).
+     grave (padrão), media, leve, clara: Supertonic 3 (OpenRAIL-M: é obrigatório avisar que a voz é gerada por máquina).
        pip install sherpa-onnx soundfile ; arquivo sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2, já aberto, de
        https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models
      alex, santa, dora: Kokoro-82M (Apache 2.0).
@@ -13,6 +13,11 @@ Três caminhos:
   2. Vozes neurais da Microsoft: antonio, francisca, thalita (precisa de internet e de: pip install edge-tts).
   3. Voz de gente: --gravadas aponta para uma pasta com um áudio por cena, com o nome da cena (celular.m4a, bits.wav...).
 
+Com --conferir (pip install faster-whisper), cada frase das vozes Supertonic é gravada várias vezes e fica a que um
+programa de reconhecimento de fala entendeu melhor. Ele baixa o modelo uma vez, do Hugging Face.
+
+No roteiro, "pronuncia" troca a escrita de uma palavra só na hora de falar, e [0.6] dentro da fala é uma pausa de 0,6 segundo, e "respiro" é o silêncio entre duas frases.
+
 A voz é uma só do começo ao fim. Se uma cena falha, para tudo: nunca troca de voz no meio nem usa outra sem avisar.
 O serviço das vozes da Microsoft não tem licença clara para vídeo comercial; leia o README antes de publicar.
 """
@@ -20,6 +25,7 @@ import argparse
 import asyncio
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -29,7 +35,7 @@ from pathlib import Path
 TAXA, ENTRADA, FINAL = 48000, 1.2, 2.5  # segundos de respiro no começo e no fim
 MICROSOFT = {"antonio": "pt-BR-AntonioNeural", "francisca": "pt-BR-FranciscaNeural", "thalita": "pt-BR-ThalitaMultilingualNeural"}
 KOKORO = {"alex": "pm_alex", "santa": "pm_santa", "dora": "pf_dora"}
-SUPERTONIC = {"leve": (5, 1.0), "media": (8, 1.0), "grave": (6, 1.0), "clara": (2, 1.15)}  # número da voz e ritmo dela
+SUPERTONIC = {"grave": (6, 1.0), "media": (8, 1.0), "leve": (5, 1.0), "clara": (2, 1.15)}  # número da voz e ritmo dela
 
 
 def em_pcm(arquivo):
@@ -42,6 +48,23 @@ def em_pcm(arquivo):
     return r.stdout
 
 
+def em_partes(cenas, respiro, pronuncia):
+    """Cada frase vira um áudio, para o silêncio entre elas ser escolha do roteiro e não da voz."""
+    partes = []
+    for c in cenas:
+        pausa, pedacos = 0, re.split(r"\[([\d.]+)\]", c["fala"])
+        for i, pedaco in enumerate(pedacos):
+            if i % 2:
+                pausa = float(pedaco)
+                continue
+            for frase in re.split(r"(?<=[.?!])\s+", pedaco.strip()):
+                if frase:
+                    dita = re.sub(r"\w+", lambda m: pronuncia.get(m[0].lower(), m[0]), frase)
+                    partes.append({"id": f"{c['id']}-{len(partes)}", "cena": c["id"], "texto": frase, "fala": dita, "antes": pausa})
+                    pausa = respiro
+    return partes
+
+
 def microsoft(cenas, voz, ritmo, pasta):
     try:
         import edge_tts
@@ -52,7 +75,8 @@ def microsoft(cenas, voz, ritmo, pasta):
         for c in cenas:
             for tentativa in range(4):
                 try:
-                    await edge_tts.Communicate(c["fala"], voz, rate=f"{round((ritmo - 1) * 100):+d}%").save(str(pasta / f"{c['id']}.mp3"))
+                    await edge_tts.Communicate(c["fala"], voz, rate=f"{round((ritmo - 1) * 100):+d}%",
+                                              proxy=os.environ.get("HTTPS_PROXY")).save(str(pasta / f"{c['id']}.mp3"))
                     break
                 except Exception as erro:
                     if tentativa == 3:
@@ -62,7 +86,26 @@ def microsoft(cenas, voz, ritmo, pasta):
     return {c["id"]: pasta / f"{c['id']}.mp3" for c in cenas}
 
 
-def supertonic(cenas, voz, ritmo, pasta, modelo):
+def ouvinte():
+    """Devolve uma função que diz quanto do texto foi entendido, de 0 a 1."""
+    import difflib
+    import unicodedata
+
+    import numpy as np
+    from faster_whisper import WhisperModel
+    modelo = WhisperModel("small", device="cpu", compute_type="int8")
+
+    def letras(t):
+        return "".join(x for x in unicodedata.normalize("NFD", t.lower()) if x.isalnum())
+
+    def nota(arquivo, texto):
+        r = subprocess.run([os.environ.get("FFMPEG", "ffmpeg"), "-v", "error", "-i", str(arquivo), "-ar", "16000", "-ac", "1", "-f", "f32le", "-"], capture_output=True)
+        ouvido = " ".join(x.text for x in modelo.transcribe(np.frombuffer(r.stdout, np.float32), language="pt", beam_size=3)[0]).strip()
+        return difflib.SequenceMatcher(None, letras(ouvido), letras(texto)).ratio(), ouvido
+    return nota
+
+
+def supertonic(cenas, voz, ritmo, pasta, modelo, conferir=False):
     try:
         import sherpa_onnx
         import soundfile
@@ -77,11 +120,23 @@ def supertonic(cenas, voz, ritmo, pasta, modelo):
         sys.exit(f"não achei {', '.join(faltam)}; aponte a pasta do Supertonic com --modelo")
     motor = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(
         supertonic=sherpa_onnx.OfflineTtsSupertonicModelConfig(**{k: str(a) for k, a in arquivos.items()}), num_threads=4)))
+    nota = ouvinte() if conferir else None
     for c in cenas:
-        g = sherpa_onnx.GenerationConfig()
-        g.sid, g.num_steps, g.speed, g.extra["lang"] = voz[0], 12, ritmo * voz[1], "pt"
-        som = motor.generate(c["fala"], g)
-        soundfile.write(pasta / f"{c['id']}.wav", som.samples, som.sample_rate)
+        melhor = -1
+        for passos in (12, 16, 20, 24, 10, 14) if nota else (12,):
+            g = sherpa_onnx.GenerationConfig()
+            g.sid, g.num_steps, g.speed, g.extra["lang"] = voz[0], passos, ritmo * voz[1], "pt"
+            som = motor.generate(c["fala"], g)
+            tomada = pasta / "tomada.wav"
+            soundfile.write(tomada, som.samples, som.sample_rate)
+            valor, ouvido = nota(tomada, c["texto"]) if nota else (0, "")
+            if valor > melhor:
+                melhor, entendido = valor, ouvido
+                tomada.replace(pasta / f"{c['id']}.wav")
+            if melhor > 0.97:
+                break
+        if nota:
+            print(f"{melhor:.2f} {c['texto']} => {entendido}", flush=True)
     return {c["id"]: pasta / f"{c['id']}.wav" for c in cenas}
 
 
@@ -113,32 +168,38 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("roteiro")
     p.add_argument("saida")
-    p.add_argument("--voz", choices=[*SUPERTONIC, *KOKORO, *MICROSOFT], help="padrão: a do roteiro, ou leve")
+    p.add_argument("--voz", choices=[*SUPERTONIC, *KOKORO, *MICROSOFT], help="padrão: a do roteiro, ou grave")
     p.add_argument("--modelo", help="pasta com os arquivos da voz")
     p.add_argument("--gravadas", help="pasta com a sua voz gravada, um arquivo por cena")
+    p.add_argument("--conferir", action="store_true", help="grava várias vezes e fica com a mais bem pronunciada")
     a = p.parse_args()
     roteiro = json.loads(Path(a.roteiro).read_text(encoding="utf-8"))
     cenas, ritmo = roteiro["cenas"], roteiro.get("velocidade", 1)
-    voz = a.voz or roteiro.get("voz", "leve")
+    voz = a.voz or roteiro.get("voz", "grave")
     saida = Path(a.saida)
     saida.mkdir(parents=True, exist_ok=True)
+    partes = [{**c, "texto": c["fala"], "cena": c["id"], "antes": 0} for c in cenas] if a.gravadas else em_partes(cenas, roteiro.get("respiro", 0.4), roteiro.get("pronuncia", {}))
     with tempfile.TemporaryDirectory() as t:
         if a.gravadas:
             audios, voz = gravadas(cenas, a.gravadas), "gravada"
         elif voz in MICROSOFT:
-            audios = microsoft(cenas, MICROSOFT[voz], ritmo, Path(t))
+            audios = microsoft(partes, MICROSOFT[voz], ritmo, Path(t))
         elif voz in SUPERTONIC:
-            audios = supertonic(cenas, SUPERTONIC[voz], ritmo, Path(t), a.modelo)
+            audios = supertonic(partes, SUPERTONIC[voz], ritmo, Path(t), a.modelo, a.conferir)
         else:
-            audios = kokoro(cenas, KOKORO[voz], ritmo, Path(t), a.modelo)
+            audios = kokoro(partes, KOKORO[voz], ritmo, Path(t), a.modelo)
         # A conta é em amostras, não em segundos arredondados: a sincronia não escorrega.
         silencio = lambda s: bytes(2 * round(s * TAXA))
-        trilha, tempos = bytearray(silencio(ENTRADA)), []
+        trilha, tempos, frases = bytearray(silencio(ENTRADA)), [], []
         for c in cenas:
             inicio = len(trilha) / 2 / TAXA
-            trilha += em_pcm(audios[c["id"]])
+            for parte in (x for x in partes if x["cena"] == c["id"]):
+                antes = 0 if len(trilha) / 2 / TAXA == inicio else parte["antes"]
+                trilha += silencio(antes)
+                frases.append({"cena": c["id"], "inicio": round(len(trilha) / 2 / TAXA, 3), "fala": parte["texto"]})
+                trilha += em_pcm(audios[parte["id"]])
             tempos.append({"id": c["id"], "inicio": round(inicio, 3), "fala_ate": round(len(trilha) / 2 / TAXA, 3)})
-            trilha += silencio(roteiro.get("pausa", 0.7))
+            trilha += silencio(c.get("depois", roteiro.get("pausa", 0.7)))
         trilha += silencio(FINAL)
     for t, depois in zip(tempos, [*tempos[1:], None]):
         t["fim"] = depois["inicio"] if depois else round(len(trilha) / 2 / TAXA, 3)
@@ -146,7 +207,7 @@ def main():
     with wave.open(str(saida / "voz.wav"), "wb") as w:
         w.setnchannels(1), w.setsampwidth(2), w.setframerate(TAXA)
         w.writeframes(bytes(trilha))
-    (saida / "tempos.json").write_text(json.dumps(tempos, ensure_ascii=False, indent=1), encoding="utf-8")
+    (saida / "tempos.json").write_text(json.dumps({"cenas": tempos, "frases": frases}, ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"voz {voz}: {tempos[-1]['fim']:.1f} s de narração")
 
 

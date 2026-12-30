@@ -191,7 +191,7 @@ def caixa(nome, centro, tam, mat, quina=0.0):
 def texto(corpo, pos, tam, mat, rot=(90, 0, 0), espessura=0.0, pai=None):
     c = bpy.data.curves.new(corpo, "FONT")
     letra = Path(bpy.utils.system_resource("DATAFILES", path="fonts") or ".") / "DejaVuSansMono.woff2"
-    if letra.exists():  # nela o 1 não se confunde com a letra I
+    if letra.exists() and "₿" not in corpo:  # nela o 1 não se confunde com a letra I
         c.font = bpy.data.fonts.load(str(letra), check_existing=True)
     c.body, c.size, c.extrude, c.align_x, c.align_y = corpo, tam, espessura, "CENTER", "CENTER"
     o = ligar(bpy.data.objects.new("texto", c), mat, pai)
@@ -249,7 +249,7 @@ def cortar(bloco, quadros):
 
 
 # ---------- plano 1: o cabo aberto na bancada (1 unidade = 1 mm) ----------
-def plano_cabo(img, cam):
+def plano_cabo(img, cam, sentido=1, camera=True):
     capa = solido("capa preta", (0.012, 0.012, 0.014), 0.42, relevo=0.12, escala=6)
     aramida = solido("aramida", (0.85, 0.5, 0.06), 0.45)
     bancada = solido("bancada", (0.018, 0.022, 0.03), 0.32, relevo=0.05, escala=3)
@@ -271,9 +271,9 @@ def plano_cabo(img, cam):
         linhas.append(pts)
     fios("aramida", linhas, 0.022, aramida, 1)
     vid = vidro("vidro nu")
-    pulso = luz_de_bits("pulsos do cabo", img, AZUL, 60, 0.3, 7, P1, fundo=0.03)
-    fino = luz_de_bits("pulsos do nucleo", img, AZUL, 40, 0.075, 5, P1, fundo=0.02)
-    halo = luz_de_bits("brilho do nucleo", img, AZUL, 1.6, 0.075, 5, P1, halo=3)
+    pulso = luz_de_bits("pulsos do cabo", img, AZUL, 60, 0.3, 7 * sentido, P1, fundo=0.03)
+    fino = luz_de_bits("pulsos do nucleo", img, AZUL, 40, 0.075, 5 * sentido, P1, fundo=0.02)
+    halo = luz_de_bits("brilho do nucleo", img, AZUL, 1.6, 0.075, 5 * sentido, P1, halo=3)
     for t, (nome, cor) in enumerate(cores):
         ang = 2 * math.pi * t / 6 + 0.3
         cy, cz = 1.32 * math.cos(ang), 1.32 * math.sin(ang)
@@ -310,6 +310,8 @@ def plano_cabo(img, cam):
         e.inputs[0].default_value, e.inputs[1].default_value = (*cor, 1), rnd.uniform(3, 14)
         l.new(e.outputs[0], s.inputs[0])
         torno("ponto", [(-0.3, 0), (0, 0.3), (0.3, 0)], m, 12, (rnd.uniform(-20, 70), rnd.uniform(45, 80), rnd.uniform(-1, 24)))
+    if not camera:
+        return
     caminho(cam, P1, [
         (0.00, (-7, -15, 7.5), (1.5, 0, 0), 42, 0.35),
         (0.40, (8, -15, 6.0), (9, 0, 0), 42, 0.25),
@@ -451,12 +453,13 @@ def brilho_de_lente(cena):
     l.new(brilho.outputs["Image"], sai.inputs[0])
 
 
-def montar(resolucao=(854, 480), amostras=24):
+def preparar(resolucao, amostras, nome):
+    """Arquivo vazio, com mundo escuro, câmera com foco de cinema e o acabamento do estúdio."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.context.preferences.edit.keyframe_new_interpolation_type = "LINEAR"
     cena = bpy.context.scene
-    cena.name = "Os bits na fibra"
-    cena.frame_start, cena.frame_end, cena.render.fps = P1[0], P3[1], FPS
+    cena.name = nome
+    cena.frame_start, cena.render.fps = 1, FPS
     cena.render.resolution_x, cena.render.resolution_y = resolucao
     cena["amostras"] = amostras
     mundo = bpy.data.worlds.new("Mundo")
@@ -467,14 +470,8 @@ def montar(resolucao=(854, 480), amostras=24):
     cena.world = mundo
     cam = bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera"))
     ligar(cam)
-    cam.data.clip_start, cam.data.clip_end, cam.data.dof.use_dof = 0.01, 500, True
+    cam.data.clip_start, cam.data.clip_end, cam.data.dof.use_dof = 0.002, 600, True
     cena.camera = cam
-    img = faixa_de_bits()
-    plano_cabo(img, cam)
-    plano_dentro(img, cam)
-    plano_chegada(img, cam)
-    for bloco in (cam, cam.data):
-        cortar(bloco, (P1[1], P2[1]))
     cena.cycles.transparent_max_bounces = 24
     cena.cycles.max_bounces = 6
     cena.cycles.sample_clamp_indirect = 4
@@ -483,6 +480,18 @@ def montar(resolucao=(854, 480), amostras=24):
     cena.render.motion_blur_shutter = 0.4
     cena.view_settings.look = "AgX - Medium High Contrast"
     brilho_de_lente(cena)
+    return cena, cam
+
+
+def montar(resolucao=(854, 480), amostras=24):
+    cena, cam = preparar(resolucao, amostras, "Os bits na fibra")
+    cena.frame_end = P3[1]
+    img = faixa_de_bits()
+    plano_cabo(img, cam)
+    plano_dentro(img, cam)
+    plano_chegada(img, cam)
+    for bloco in (cam, cam.data):
+        cortar(bloco, (P1[1], P2[1]))
     cena.frame_set(P1[0])
 
 

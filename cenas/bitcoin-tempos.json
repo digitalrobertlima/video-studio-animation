@@ -1,0 +1,143 @@
+{
+ "cenas": [
+  {
+   "id": "celular",
+   "inicio": 0,
+   "fala_ate": 3.954,
+   "fim": 4.754
+  },
+  {
+   "id": "fibra",
+   "inicio": 4.754,
+   "fala_ate": 15.799,
+   "fim": 18.399
+  },
+  {
+   "id": "no",
+   "inicio": 18.399,
+   "fala_ate": 26.501,
+   "fim": 27.301
+  },
+  {
+   "id": "rede",
+   "inicio": 27.301,
+   "fala_ate": 29.107,
+   "fim": 30.107
+  },
+  {
+   "id": "minerador",
+   "inicio": 30.107,
+   "fala_ate": 36.869,
+   "fim": 38.469
+  },
+  {
+   "id": "corrente",
+   "inicio": 38.469,
+   "fala_ate": 45.015,
+   "fim": 45.915
+  },
+  {
+   "id": "final",
+   "inicio": 45.915,
+   "fala_ate": 52.9,
+   "fim": 58.0
+  }
+ ],
+ "frases": [
+  {
+   "cena": "celular",
+   "inicio": 1.2,
+   "fala": "Você aperta enviar."
+  },
+  {
+   "cena": "celular",
+   "inicio": 2.774,
+   "fala": "E o seu dinheiro vira luz."
+  },
+  {
+   "cena": "fibra",
+   "inicio": 4.754,
+   "fala": "Agora você é um bit, dentro de um vidro mais fino que um fio de cabelo."
+  },
+  {
+   "cena": "fibra",
+   "inicio": 9.777,
+   "fala": "A luz acesa é um."
+  },
+  {
+   "cena": "fibra",
+   "inicio": 11.295,
+   "fala": "A luz apagada é zero."
+  },
+  {
+   "cena": "fibra",
+   "inicio": 13.2,
+   "fala": "E você corre a duzentos mil quilômetros por segundo."
+  },
+  {
+   "cena": "no",
+   "inicio": 18.399,
+   "fala": "Isto é um nó: um computador comum, na casa de alguém."
+  },
+  {
+   "cena": "no",
+   "inicio": 22.556,
+   "fala": "Ele confere a assinatura, confere o livro de contas, e passa adiante."
+  },
+  {
+   "cena": "rede",
+   "inicio": 27.301,
+   "fala": "Em segundos, milhares de nós já sabem."
+  },
+  {
+   "cena": "minerador",
+   "inicio": 30.107,
+   "fala": "O minerador é outra coisa."
+  },
+  {
+   "cena": "minerador",
+   "inicio": 31.909,
+   "fala": "Uma máquina que testa trilhões de números por segundo,"
+  },
+  {
+   "cena": "minerador",
+   "inicio": 35.131,
+   "fala": "como quem gira o segredo de um cofre."
+  },
+  {
+   "cena": "corrente",
+   "inicio": 38.469,
+   "fala": "Quem ganha tranca o bloco, e prende no anterior."
+  },
+  {
+   "cena": "corrente",
+   "inicio": 41.525,
+   "fala": "Se alguém mexer no passado, a corrente quebra."
+  },
+  {
+   "cena": "corrente",
+   "inicio": 44.295,
+   "fala": "E todo mundo vê."
+  },
+  {
+   "cena": "final",
+   "inicio": 45.915,
+   "fala": "Seu dinheiro chegou."
+  },
+  {
+   "cena": "final",
+   "inicio": 47.222,
+   "fala": "Sem banco no meio."
+  },
+  {
+   "cena": "final",
+   "inicio": 48.511,
+   "fala": "E nunca vão existir mais de vinte e um milhões."
+  },
+  {
+   "cena": "final",
+   "inicio": 52.053,
+   "fala": "Isso é Bitcoin."
+  }
+ ]
+}

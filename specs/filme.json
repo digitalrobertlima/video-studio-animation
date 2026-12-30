@@ -1,0 +1,15 @@
+{
+  "nome": "filme",
+  "cena": "cenas/filme.py",
+  "fps": 24,
+  "resolucao": [
+    854,
+    480
+  ],
+  "amostras": 32,
+  "frames": {
+    "inicio": 1,
+    "fim": 1392
+  },
+  "audio": "cenas/audio/filme.m4a"
+}

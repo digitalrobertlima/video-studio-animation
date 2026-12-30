@@ -99,24 +99,33 @@ Comece sempre por ela: sai com metade da largura e da altura, 8 amostras e 12 FP
 
 As medidas são reais: vidro de 0,125 mm, núcleo de 0,009 mm e, por cima, um fio de cabelo de 0,07 mm. Os pulsos escrevem `BTC` em binário. Duas licenças para dar para ver: a luz de verdade é infravermelha, e os pulsos foram encurtados e desacelerados.
 
+## Um filme inteiro: você é o bit
+
+![O botão enviar, o interior da fibra, a placa do computador, o nó, a rede, o minerador, os cofres e a chegada](docs/filme.jpg)
+
+`specs/filme.json` tem 58 segundos em primeira pessoa: a câmera entra na fibra e viaja junto com o pagamento. São sete cenas num arquivo só, [`cenas/filme.py`](cenas/filme.py). O nó é o computador que confere a assinatura e o livro de contas; o minerador é a sala de máquinas que gira o segredo de um cofre; os blocos são cofres presos por correntes.
+
+Os cortes seguem `cenas/bitcoin-tempos.json`, que sai da narração. Mudou a voz ou o texto, grave de novo, copie o `tempos.json` novo e ajuste `fim` na spec.
+
 ## Narração e trilha
 
 O roteiro fica em [`cenas/bitcoin-roteiro.json`](cenas/bitcoin-roteiro.json). A voz sai primeiro, e as imagens seguem os tempos dela.
 
 ```
 python scripts/narrar.py cenas/bitcoin-roteiro.json som --modelo PASTA_DA_VOZ
-node scripts/trilha.mjs PASTA/music/index.html 83 som/trilha.wav
-bash scripts/misturar.sh som/voz.wav som/trilha.wav som/final.m4a
+node scripts/trilha.mjs PASTA/music/index.html 58 som/trilha.wav
+python scripts/efeitos.py cenas/bitcoin-tempos.json som/efeitos.wav
+bash scripts/misturar.sh som/voz.wav som/trilha.wav som/final.m4a som/efeitos.wav
 ```
 
 | Voz | Onde roda | Pode vender o vídeo? |
 | --- | --- | --- |
-| `leve` (padrão), `media`, `grave`, `clara` | No seu computador, sem internet | Sim, avisando que a voz é gerada por máquina ([Supertonic 3, OpenRAIL-M](https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE)) |
+| `grave` (padrão), `media`, `leve`, `clara` | No seu computador, sem internet | Sim, avisando que a voz é gerada por máquina ([Supertonic 3, OpenRAIL-M](https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE)) |
 | `alex`, `santa`, `dora` | No seu computador, sem internet | Sim ([Kokoro-82M, Apache 2.0](https://huggingface.co/hexgrad/Kokoro-82M)) |
 | `antonio`, `francisca`, `thalita` | Serviço da Microsoft, pela internet | Não está claro: não há [regra pública para esse uso](https://learn.microsoft.com/answers/a/12839267). Para vender, use o plano pago do Azure |
 | A sua, com `--gravadas PASTA` | Um áudio por cena, com o nome dela | Sim, é sua |
 
-O começo de `scripts/narrar.py` diz o que instalar e de onde baixar cada voz. O áudio de `cenas/audio/` usa a voz `leve`, **gerada por máquina**. A trilha é composta pelo [Gerador de músicas](https://github.com/digitalrobertlima/music), e a mixagem vem do [Reels Studio](https://github.com/digitalrobertlima/reels-studio): a música abaixa sozinha enquanto há fala.
+O começo de `scripts/narrar.py` diz o que instalar e de onde baixar cada voz. Com `--conferir`, um reconhecedor de fala ouve cada frase e fica com a melhor de até seis gravações. Os áudios de `cenas/audio/` usam as vozes `grave` (filme) e `leve` (fibra), **geradas por máquina**. Os efeitos sonoros são sintetizados por `scripts/efeitos.py`. A trilha é composta pelo [Gerador de músicas](https://github.com/digitalrobertlima/music), e a mixagem vem do [Reels Studio](https://github.com/digitalrobertlima/reels-studio): a música abaixa sozinha enquanto há fala.
 
 ## O que o Claude faz bem e onde ele falha
 

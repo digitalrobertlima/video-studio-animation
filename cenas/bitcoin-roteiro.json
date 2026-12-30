@@ -1,18 +1,46 @@
 {
-  "titulo": "Bitcoin: a viagem de um pagamento",
-  "voz": "leve",
+  "titulo": "Você é o bit",
+  "voz": "grave",
   "velocidade": 1.0,
-  "pausa": 0.7,
+  "respiro": 0.5,
+  "pausa": 0.8,
   "cenas": [
-    { "id": "celular", "fala": "Você aperta enviar. E o seu dinheiro vira bits." },
-    { "id": "bits", "fala": "Zeros e uns, assinados com uma chave que só você tem." },
-    { "id": "fibra", "fala": "Eles viram pulsos de luz, presos num núcleo de vidro mais fino que um fio de cabelo. Luz acesa é um. Apagada é zero. E correm a duzentos mil quilômetros por segundo." },
-    { "id": "no", "fala": "Quem recebe é um nó. Um computador comum, na casa de alguém, com uma cópia do livro de contas inteiro. Ele confere: a assinatura é verdadeira? Esse dinheiro existe? Se estiver tudo certo, passa adiante." },
-    { "id": "rede", "fala": "Um avisa o outro. Em segundos, milhares de nós já sabem." },
-    { "id": "minerador", "fala": "O minerador é outra coisa. É uma máquina barulhenta, feita para uma tarefa só: testar trilhões de números por segundo, como quem gira o segredo de um cofre." },
-    { "id": "bloco", "fala": "Quem acerta primeiro fecha um bloco de pagamentos, e ganha a recompensa. Em média, leva dez minutos." },
-    { "id": "corrente", "fala": "Cada bloco carrega a impressão digital do anterior. Mude uma única letra no passado, e a corrente quebra. Os nós percebem, e recusam." },
-    { "id": "limite", "fala": "O minerador trabalha. O nó confere. Nenhum banco comanda. E nunca vão existir mais de vinte e um milhões." },
-    { "id": "final", "fala": "O dinheiro chegou. De uma ponta à outra. Isso é Bitcoin." }
-  ]
+    {
+      "id": "celular",
+      "fala": "Você aperta enviar. [0.6] E o seu dinheiro vira luz."
+    },
+    {
+      "id": "fibra",
+      "fala": "Agora você é um bit, dentro de um vidro mais fino que um fio de cabelo. [0.8] A luz acesa é um. [0.6] A luz apagada é zero. [0.7] E você corre a duzentos mil quilômetros por segundo.",
+      "depois": 2.6
+    },
+    {
+      "id": "no",
+      "fala": "Isto é um nó: um computador comum, na casa de alguém. [0.6] Ele confere a assinatura, confere o livro de contas, e passa adiante."
+    },
+    {
+      "id": "rede",
+      "fala": "Em segundos, milhares de nós já sabem.",
+      "depois": 1.0
+    },
+    {
+      "id": "minerador",
+      "fala": "O minerador é outra coisa. [0.5] Uma máquina que testa trilhões de números por segundo, [0.5] como quem gira o segredo de um cofre.",
+      "depois": 1.6
+    },
+    {
+      "id": "corrente",
+      "fala": "Quem ganha tranca o bloco, e prende no anterior. [0.6] Se alguém mexer no passado, a corrente quebra. [0.5] E todo mundo vê.",
+      "depois": 0.9
+    },
+    {
+      "id": "final",
+      "fala": "Seu dinheiro chegou. [0.5] Sem banco no meio. [0.5] E nunca vão existir mais de vinte e um milhões. [0.9] Isso é Bitcoin.",
+      "depois": 2.6
+    }
+  ],
+  "pronuncia": {
+    "bit": "bíti",
+    "bits": "bítis"
+  }
 }
