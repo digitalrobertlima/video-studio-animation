@@ -13,6 +13,7 @@ import re
 import shutil
 import subprocess
 import sys
+import threading
 import time
 import traceback
 import urllib.request
@@ -20,9 +21,13 @@ import webbrowser
 from pathlib import Path
 
 import painel
+import saude
 
 RAIZ = Path(__file__).resolve().parent.parent
 WINDOWS = os.name == "nt"
+ORIGEM = "painel" if os.environ.get("ESTUDIO_PEDIDO") else "github" if os.environ.get("GITHUB_ACTIONS") else "terminal"
+AVISOS = {"calor": "[estudio] esquentou: esperando esfriar", "bateria": "[estudio] bateria baixa: ligue na tomada",
+          "pausa": "[estudio] pausado no painel", None: "[estudio] voltando a renderizar"}
 
 
 class Falha(RuntimeError):
@@ -34,29 +39,73 @@ class Progresso:
 
     def __init__(self, trabalho):
         self.arquivo = trabalho / "progresso.json"
-        self.dados = {"inicio": time.time()}
+        self.dados = {"estado": "montando", "inicio": time.time(), "origem": ORIGEM, "pedido": os.environ.get("ESTUDIO_PEDIDO")}
         self.tempos = []
+        self.todos = []
+        self.trava = threading.Lock()  # o vigia da temperatura também escreve aqui
 
     def mudar(self, **novos):
-        self.dados.update(novos, atualizado=time.time())
-        temporario = self.arquivo.with_suffix(".tmp")
-        for _ in range(5):
-            try:
-                temporario.write_text(json.dumps(self.dados), encoding="utf-8")
-                os.replace(temporario, self.arquivo)
-                return
-            except OSError:  # no Windows, a troca falha se a página estiver lendo bem nessa hora
-                time.sleep(0.05)
+        with self.trava:
+            self.dados.update(novos, atualizado=time.time())
+            saude.gravar(self.arquivo, self.dados)
 
     def ler_linha(self, linha):
         m = re.match(r"\[estudio\] quadro (\d+) pronto em ([\d.]+) s", linha)
         if not m:
             return
-        self.tempos = [*self.tempos, float(m[2])][-10:]
+        self.todos.append(float(m[2]))
+        self.tempos = self.todos[-10:]
         media = sum(self.tempos) / len(self.tempos)
         feitos, total = self.dados["feitos"] + 1, self.dados["total"]
         self.mudar(feitos=feitos, quadro=int(m[1]), por_quadro=round(media, 1))
         print(f"[estudio] {feitos} de {total} ({feitos * 100 // total}%), faltam uns {(total - feitos) * media / 60:.0f} min", flush=True)
+
+
+def travar(trabalho):
+    """Um render por vez neste computador, venha do painel, do GitHub ou do terminal. O sistema solta a trava se o programa morrer."""
+    arquivo = open(trabalho / "render.trava", "a+")
+    avisou = False
+    while True:
+        try:
+            if WINDOWS:
+                import msvcrt
+                arquivo.seek(0)
+                msvcrt.locking(arquivo.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(arquivo, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return arquivo
+        except OSError:
+            if not avisou:
+                print("[estudio] já tem um render neste computador; esperando a vez", flush=True)
+                avisou = True
+            if ORIGEM != "painel":
+                (trabalho / "esperando").touch()  # o painel vê isto e tira da frente o que ele mesmo inventou de fazer
+            time.sleep(3)
+
+
+def vigiar(trabalho, freio, progresso, fim):
+    """Segura o render entre dois quadros quando esquenta, quando a bateria está no fim ou quando você pausa."""
+    medida, calor, antes, proxima = {}, None, "começo", 0
+    while not fim.is_set():
+        try:
+            ritmo = saude.ajustes(trabalho)["ritmo"]
+            mediu = time.time() >= proxima
+            if mediu:
+                medida, proxima = saude.medir(), time.time() + 10
+            calor = saude.motivo(medida, ritmo, calor)
+            porque = "pausa" if saude.pausa_valida(trabalho) else calor
+            saude.gravar(freio, {"parar": bool(porque), "descanso": saude.RITMOS[ritmo]["descanso"]})
+            if mediu or porque != antes:
+                saude.ficar_acordado(porque != "bateria")
+                progresso.mudar(segurando=porque, medida=medida)
+                if porque != antes and (porque or antes != "começo"):
+                    print(AVISOS[porque], flush=True)
+                antes = porque
+        except Exception as erro:  # um sensor com defeito não pode desligar a proteção de vez
+            print(f"[estudio] não consegui medir a temperatura agora ({erro})", flush=True)
+            fim.wait(9)
+        fim.wait(1)
 
 
 def ligar_painel(trabalho):
@@ -214,6 +263,7 @@ def produzir(a, trabalho, progresso):
     prontos = [q for q in range(ini, fim + 1) if (frames / f"{q:05d}.png").exists()]
     progresso.mudar(estado="renderizando", pasta=pasta.name, total=fim - ini + 1, feitos=len(prontos),
                     quadro=prontos[-1] if prontos else None)
+    freio = trabalho / "freio.json"
     pedacos = [(q, min(q + a.chunk_size - 1, fim)) for q in range(ini, fim + 1, a.chunk_size)]
     for n, (p, u) in enumerate(pedacos, 1):
         if all((frames / f"{q:05d}.png").exists() for q in range(p, u + 1)):
@@ -221,7 +271,7 @@ def produzir(a, trabalho, progresso):
             continue
         print(f"[estudio] pedaço {n} de {len(pedacos)}: quadros {p} a {u}", flush=True)
         cmd = [*base, RAIZ / "blender" / "render_frames.py", "--", "--blend", blend, "--start", p, "--end", u,
-               "--engine", a.engine, "--out", frames, "--device", a.device]
+               "--engine", a.engine, "--out", frames, "--device", a.device, "--freio", freio]
         if a.samples:
             cmd += ["--samples", a.samples]
         if a.fps:
@@ -237,6 +287,11 @@ def produzir(a, trabalho, progresso):
     video = a.saida / f"{nome}.mp4"
     cmd = [bash, (RAIZ / "scripts" / "assemble_video.sh").as_posix(), frames.as_posix(), fps, ini, video.as_posix()]
     rodar(cmd + ([audio.as_posix()] if audio else []), log, {**os.environ, "FFMPEG": Path(ffmpeg).as_posix()})
+    meio = frames / f"{(ini + fim) // 2:05d}.png"
+    shutil.copyfile(meio, pasta / "capa.png")
+    tempos = sorted(progresso.todos)
+    saude.gravar(pasta / "ficha.json", {"cena": spec.stem, "qualidade": "previa" if a.previa else "final", "fps": fps, "quadros": fim - ini + 1,
+                                        "por_quadro": tempos[len(tempos) // 2] if tempos else saude.ler(pasta / "ficha.json", {}).get("por_quadro")})
     shutil.copyfile(video, pasta / "video.mp4")
     progresso.mudar(estado="pronto")
     print(f"[estudio] FIM: {video}", flush=True)
@@ -280,7 +335,9 @@ def main():
     # Fora do repositório: o checkout do GitHub limpa a pasta dele e apagaria os quadros já prontos.
     trabalho = Path(os.environ.get("ESTUDIO_TRABALHO") or Path.home() / "estudio-video").resolve()
     trabalho.mkdir(parents=True, exist_ok=True)
-    progresso = Progresso(trabalho)
+    trava = travar(trabalho)  # guardada numa variável: a trava vale enquanto o arquivo estiver aberto
+    progresso, fim = Progresso(trabalho), threading.Event()
+    threading.Thread(target=vigiar, args=(trabalho, trabalho / "freio.json", progresso, fim), daemon=True).start()
     try:
         produzir(a, trabalho, progresso)
     except Exception:
@@ -291,6 +348,9 @@ def main():
         resumir(f"## O render falhou\n\n```text\n{texto[-6000:]}\n```\n\nO texto completo está em erro.txt, nos artifacts. "
                 "Os quadros prontos ficaram guardados: rode de novo e ele continua de onde parou.\n")
         return 1
+    finally:
+        fim.set()
+        trava.close()
     resumir(f"## Vídeo pronto\n\nCena: {a.spec}. Motor: {a.engine}. Baixe o MP4 nos artifacts desta página.\n")
     return 0
 

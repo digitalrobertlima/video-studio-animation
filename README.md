@@ -34,17 +34,54 @@ $b = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
 & $b --background --python-exit-code 1 --python blender\render_frames.py -- --blend saida\cena.blend --start 1 --end 24 --engine CYCLES --out saida\frames
 ```
 
-## Acompanhar o render
+## Painel no celular
 
-![A página no celular: renderizando, vídeo pronto e erro](docs/acompanhar.jpg)
+![O painel no celular: primeira vez, criar, fila, render e temperatura](docs/telas/painel-celular.jpg)
 
-Quando o render começa, uma página abre sozinha no computador, com a última imagem pronta, a porcentagem e o tempo que falta. No fim ela vira o tocador do vídeo.
+Com o computador ligado, o celular comanda tudo pela Wi-Fi de casa: cria vídeos, monta a fila, pausa, cancela, assiste, baixa e vê a temperatura.
 
-No celular, na mesma rede Wi-Fi, abra o endereço que aparece na própria página. Na primeira vez, o Windows pergunta se o Python pode usar a rede: permita só em **redes privadas**.
+**Instalar, uma vez.** No PowerShell, sem ser como administrador:
 
-A página não aceita comandos e não passa pela internet, mas quem estiver na sua Wi-Fi consegue abrir. Ela desliga sozinha depois de 2 horas sem uso. Para não ligar, defina `ESTUDIO_PAINEL=0`.
+```powershell
+cd $HOME
+git clone https://github.com/digitalrobertlima/video-studio-animation estudio
+.\estudio\ligar.cmd
+```
 
-## Pedir vídeos pelo celular
+1. Deixe a janela aberta. Ela mostra o endereço e um código de seis números.
+2. Se o Windows perguntar se o Python pode usar a rede, permita só em **redes privadas**.
+3. No celular, na mesma Wi-Fi, abra o endereço e digite o código. É só na primeira vez em cada aparelho.
+
+Nos outros dias, é só abrir `ligar.cmd`, na pasta `estudio`. Ele busca a versão nova sozinho. Fechou a janela, a fila para; ao abrir de novo, ela continua do quadro que faltou.
+
+![O painel no computador e no celular deitado](docs/telas/painel-computador.jpg)
+
+**Para não estragar o computador**
+
+- Só um render por vez, venha do painel, do GitHub ou do terminal. Os outros esperam.
+- A cada 10 segundos ele mede a temperatura. Passou do limite, espera esfriar 8 graus entre um quadro e outro e volta sozinho.
+
+| Ritmo | Placa de vídeo | Processador | Descanso entre os quadros |
+| --- | --- | --- | --- |
+| Leve | 70 °C | 80 °C | metade do tempo do quadro |
+| Normal (padrão) | 78 °C | 88 °C | não |
+| Forte | 84 °C | 94 °C | não |
+
+- Fora da tomada, para quando a bateria chega a 30%. Enquanto trabalha, pede ao Windows para não dormir.
+- A temperatura da placa vem do `nvidia-smi`. A do processador vem do sensor da placa-mãe, que nem todo notebook informa: o painel avisa quando falta.
+- **Não ficar parado**, na tela Fila: sem pedidos, ele faz a versão final das cenas que ainda não têm. Um pedido seu passa na frente.
+
+**Segurança**
+
+- Só aceita a rede local, e só aparelhos que entraram com o código. Dá para tirar um aparelho na tela Notebook.
+- O celular só consegue pedir uma [lista fechada de ações](scripts/painel.py). Não existe campo para comando, e uma cena colada é só dado: não aponta para arquivos nem vira código.
+- A conversa entre celular e computador não é criptografada (`http`). Use só na sua Wi-Fi, nunca numa rede pública, e não abra a porta 8765 no roteador.
+
+Quando um render começa sem o painel ligado, abre uma versão que só acompanha e pausa. Ela desliga depois de 2 horas sem uso. Para não abrir, defina `ESTUDIO_PAINEL=0`.
+
+Testes do painel, sem precisar do Blender: `python -m unittest discover tests`.
+
+## Pedir vídeos de fora de casa, pelo GitHub
 
 O GitHub pode mandar o trabalho para o seu computador, por um programa chamado runner. **Nunca registre o runner num repositório público:** um estranho poderia rodar código na sua máquina. Use um repositório privado, separado deste.
 

@@ -1,25 +1,43 @@
-"""Página para acompanhar o render, no próprio computador ou no celular ligado à mesma rede Wi-Fi.
+"""Painel do estúdio, para usar no celular ligado à mesma rede Wi-Fi.
 
-O estudio.py liga esta página sozinho. Ela só mostra: não aceita comandos, não usa a internet e recusa quem não é da rede local.
-Desliga sozinha depois de 2 horas sem render e sem ninguém olhando.
+Dois modos:
+  python scripts/painel.py --comandar    o painel completo, com fila (é o que o ligar.cmd abre). Fica no ar até você fechar a janela.
+  python scripts/painel.py               só acompanha e pausa. O estudio.py liga sozinho; desliga depois de 2 horas parado.
+
+Não usa a internet e recusa quem não é da rede local. Cada aparelho entra uma vez, com o código que aparece no computador.
+Só existe a lista fechada de ações lá embaixo (ACOES): nenhum texto recebido vira comando.
 """
+import argparse
+import atexit
+import hashlib
 import ipaddress
 import json
 import os
 import re
+import secrets
+import shutil
+import signal
 import socket
+import subprocess
 import sys
 import threading
 import time
+import urllib.request
+import webbrowser
+from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
+
+import criar
+import saude
 
 PORTA = 8765
-VERSAO = "1"
+VERSAO = "2"
 PARADO = 2 * 3600
-pasta = Path(sys.argv[1] if len(sys.argv) > 1 else Path.home() / "estudio-video").resolve()
-pagina = (Path(__file__).with_name("painel.html")).read_bytes()  # lida uma vez: a pasta do script pode sumir depois
-vista = {"pagina": 0.0, "qualquer": time.time()}
+RAIZ = Path(__file__).resolve().parent.parent
+ATIVOS = ("montando", "renderizando", "juntando")
+QUALIDADES = {"previa": "previa rapida", "final": "final"}
 
 
 def endereco():
@@ -32,31 +50,379 @@ def endereco():
             return "127.0.0.1"
 
 
-def ler_progresso():
-    try:
-        return json.loads((pasta / "progresso.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {"estado": "vazio"}
+class Recusa(Exception):
+    def __init__(self, texto, codigo=400):
+        super().__init__(texto)
+        self.codigo = codigo
 
 
-def videos():
-    achados = [(v.stat().st_mtime, v.parent.name) for v in pasta.glob("*/video.mp4")]
-    return [{"id": nome, "quando": quando} for quando, nome in sorted(achados, reverse=True)[:12]]
+class Portaria:
+    """Quem pode entrar. O código aparece só no computador, vale para um aparelho e troca depois de usado ou de cinco erros."""
+
+    def __init__(self, pasta):
+        self.arquivo = pasta / "aparelhos.json"
+        self.trava = threading.Lock()
+        self.erros, self.espera = 0, 0.0
+        self.novo_codigo()
+
+    def novo_codigo(self):
+        self.codigo, self.erros = f"{secrets.randbelow(10**6):06d}", 0
+
+    def lista(self):
+        a = saude.ler(self.arquivo, [])
+        return a if isinstance(a, list) else []
+
+    def quem(self, cookie):
+        try:
+            c = SimpleCookie(cookie or "").get("estudio")
+        except CookieError:
+            return None
+        if not c:
+            return None
+        resumo = hashlib.sha256(c.value.encode()).hexdigest()
+        return next((a["id"] for a in self.lista() if secrets.compare_digest(a["resumo"], resumo)), None)
+
+    def entrar(self, codigo, navegador):
+        with self.trava:
+            if time.time() < self.espera:
+                raise Recusa("Muitos erros seguidos. Espere um minuto e use o código novo que está no computador.", 429)
+            if not isinstance(codigo, str) or not secrets.compare_digest(re.sub(r"\D", "", codigo).encode(), self.codigo.encode()):
+                self.erros += 1
+                if self.erros >= 5:
+                    self.espera = time.time() + 60
+                    self.novo_codigo()
+                raise Recusa("Código errado. Confira na tela do computador.", 403)
+            chave = secrets.token_urlsafe(32)
+            nome = next((n for n in ("iPhone", "iPad", "Android", "Windows", "Mac", "Linux") if n in navegador), "Aparelho")
+            novo = {"id": secrets.token_hex(4), "nome": nome, "resumo": hashlib.sha256(chave.encode()).hexdigest(), "desde": time.time()}
+            saude.gravar(self.arquivo, [*self.lista(), novo][-20:])
+            self.novo_codigo()
+            return chave
+
+    def esquecer(self, qual):
+        with self.trava:
+            saude.gravar(self.arquivo, [a for a in self.lista() if a["id"] != qual])
+
+
+class Estudio:
+    """A fila e o que está rodando. Só um render por vez: dois ao mesmo tempo brigam pela placa e esquentam mais."""
+
+    def __init__(self, pasta, comandar):
+        self.pasta, self.comandar = pasta, comandar
+        self.trava = threading.RLock()
+        self.processo = self.atual = None
+        self.medida, self.visto, self.proxima = {}, time.time(), 0.0
+        self.fila = saude.ler(pasta / "fila.json", []) if comandar else []
+        for item in self.fila:
+            if item["estado"] == "rodando":  # a janela fechou no meio: volta para a fila e continua do quadro que faltou
+                item["estado"] = "espera"
+        self.guardar()
+
+    def guardar(self):
+        if self.comandar:
+            fechados = [i for i in self.fila if i["estado"] not in ("espera", "rodando")]
+            sobra = {i["id"] for i in fechados[:-60]}  # histórico curto
+            self.fila = [i for i in self.fila if i["id"] not in sobra]
+            saude.gravar(self.pasta / "fila.json", self.fila)
+
+    def ajustar(self, **novos):
+        with self.trava:
+            saude.gravar(self.pasta / "ajustes.json", {**saude.ajustes(self.pasta), **novos})
+
+    # ---- o que existe ----
+    def cenas(self):
+        achadas = {}
+        for spec in [*sorted((RAIZ / "specs").glob("*.json")), *sorted(criar.MEUS.glob("*.json"), key=lambda p: -p.stat().st_mtime)]:
+            d = saude.ler(spec, None)
+            try:
+                quadros, fps = d["frames"]["fim"] - d["frames"]["inicio"] + 1, d["fps"]
+                achadas[spec.stem] = {"id": spec.stem, "minha": spec.parent == criar.MEUS, "segundos": round(quadros / fps, 1), "quadros": quadros,
+                                      "fps": fps, "resolucao": d["resolucao"], "som": bool(d.get("audio")), "arquivo": spec}
+            except (TypeError, KeyError, ZeroDivisionError):
+                continue
+        return achadas
+
+    def videos(self):
+        achados = []
+        for v in self.pasta.glob("*/video.mp4"):
+            try:
+                f, onde = saude.ler(v.parent / "ficha.json", {}), v.stat()
+            except OSError:
+                continue
+            achados.append({"id": v.parent.name, "quando": onde.st_mtime, "tamanho": onde.st_size, "capa": (v.parent / "capa.png").is_file(),
+                            "cena": f.get("cena") or re.sub(r"(-previa|-\d+fps)?-[0-9a-f]{8}$", "", v.parent.name),
+                            "qualidade": f.get("qualidade") or ("previa" if "-previa-" in v.parent.name else "final"),
+                            "por_quadro": f.get("por_quadro"), "fps": f.get("fps")})
+        return sorted(achados, key=lambda v: -v["quando"])
+
+    def progresso(self):
+        p = saude.ler(self.pasta / "progresso.json", {"estado": "vazio"})
+        # O vigia do render escreve a cada 10 segundos. Dois minutos sem notícia: a janela fechou ou o computador dormiu.
+        p["vivo"] = p.get("estado") in ATIVOS and time.time() - p.get("atualizado", 0) < 120
+        return p
+
+    # ---- fila ----
+    def pedir(self, cena, qualidade, fps=None, sozinho=False):
+        if cena not in self.cenas():
+            raise Recusa("Essa cena não existe mais.", 404)
+        if qualidade not in QUALIDADES or fps not in (None, 12, 24, 30):
+            raise Recusa("Escolha a qualidade e os quadros por segundo da lista.")
+        with self.trava:
+            espera = [i for i in self.fila if i["estado"] == "espera" and not i["sozinho"]]
+            if len(espera) >= 50:
+                raise Recusa("A fila já tem 50 pedidos. Tire algum antes.")
+            if not sozinho and any((i["cena"], i["qualidade"], i["fps"]) == (cena, qualidade, fps) for i in espera):
+                raise Recusa("Esse vídeo já está na fila.")
+            item = {"id": secrets.token_hex(4), "cena": cena, "qualidade": qualidade, "fps": fps, "estado": "espera", "sozinho": sozinho, "quando": time.time()}
+            self.fila.append(item)
+            if not sozinho:
+                self.dar_a_vez()
+            self.guardar()
+            return item["id"]
+
+    def dar_a_vez(self):
+        """O que o painel inventou de fazer sozinho sai da frente de um pedido seu. Os quadros prontos ficam guardados."""
+        if self.processo and self.atual["sozinho"]:
+            self.encerrar()
+            self.atual = None
+        self.fila = [i for i in self.fila if not (i["sozinho"] and i["estado"] in ("espera", "rodando"))]
+
+    def mexer(self, qual, acao):
+        with self.trava:
+            item = next((i for i in self.fila if i["id"] == qual), None)
+            if not item:
+                raise Recusa("Esse pedido já saiu da fila.", 404)
+            if acao == "repetir" and item["estado"] in ("erro", "parado"):
+                self.fila.remove(item)
+                return self.pedir(item["cena"], item["qualidade"], item["fps"])
+            if item["estado"] == "rodando":
+                raise Recusa("Esse já está rodando. Para parar, use a tela Agora.")
+            if acao == "tirar":
+                self.fila.remove(item)
+            elif acao == "primeiro" and item["estado"] == "espera":
+                self.fila.remove(item)
+                self.fila.insert(next((n for n, i in enumerate(self.fila) if i["estado"] == "espera"), len(self.fila)), item)
+            else:
+                raise Recusa("Não dá para fazer isso com este pedido.")
+            self.guardar()
+
+    def encerrar(self):
+        """Fecha só o processo que este painel abriu, com os filhos dele (o Blender)."""
+        p, self.processo = self.processo, None
+        if not p or p.poll() is not None:
+            return
+        if os.name == "nt":
+            subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True)
+        else:
+            os.killpg(p.pid, signal.SIGKILL)
+        p.wait(timeout=20)
+        saude.gravar(self.pasta / "progresso.json", {**self.progresso(), "estado": "parado", "atualizado": time.time()})
+
+    def render(self, acao):
+        with self.trava:
+            if acao in ("pausar", "continuar"):
+                self.ajustar(pausado=acao == "pausar")
+                self.soprar_pausa()
+            elif acao == "parar":
+                if not self.processo:
+                    raise Recusa("Este render não foi pedido por aqui. Dá para pausar; para cancelar, use o GitHub ou a janela dele.")
+                self.encerrar()
+                self.atual["estado"], self.atual["fim"] = "parado", time.time()
+                if self.atual["sozinho"]:
+                    self.ajustar(sem_parar=False)  # senão ele começaria a mesma coisa de novo
+                self.atual = None
+                self.guardar()
+            else:
+                raise Recusa("Não conheço essa ação.")
+
+    def soprar_pausa(self):
+        """A pausa é um arquivo que precisa ser renovado: se o painel cair, ela vence e o render não fica preso."""
+        marca = self.pasta / "pausa"
+        if saude.ajustes(self.pasta)["pausado"]:
+            marca.touch()
+        else:
+            marca.unlink(missing_ok=True)
+
+    def comecar(self, item):
+        saida = self.pasta / "saida-do-painel"
+        env = {k: v for k, v in os.environ.items() if not k.startswith("ESTUDIO_") or k in ("ESTUDIO_BASH",)}
+        env.update(ESTUDIO_PEDIDO=item["id"], ESTUDIO_PAINEL="0", ESTUDIO_QUALIDADE=QUALIDADES[item["qualidade"]], ESTUDIO_TRABALHO=str(self.pasta))
+        comando = [sys.executable, str(RAIZ / "scripts" / "estudio.py"), "--spec", str(self.cenas()[item["cena"]]["arquivo"]), "--saida", str(saida)]
+        if item["fps"]:
+            comando += ["--fps", str(item["fps"])]
+        self.processo = subprocess.Popen(comando, cwd=self.pasta, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                         **({} if os.name == "nt" else {"start_new_session": True}))
+        self.atual, item["estado"], item["inicio"] = item, "rodando", time.time()
+        self.guardar()
+        print(f"[painel] começou: {item['cena']} ({item['qualidade']})", flush=True)
+
+    def inventar(self):
+        """Fila vazia e "não ficar parado" ligado: faz a versão final do que ainda não tem. Cada uma, uma vez só."""
+        prontas = {v["cena"] for v in self.videos() if v["qualidade"] == "final"}
+        ja_foi = {i["cena"] for i in self.fila if i["qualidade"] == "final" and i["estado"] in ("erro", "parado", "pronto")}
+        faltam = [c for c in self.cenas().values() if c["id"] not in prontas | ja_foi | {"teste-rapido"}]
+        if faltam:
+            self.pedir(min(faltam, key=lambda c: c["quadros"] * c["resolucao"][0] * c["resolucao"][1])["id"], "final", sozinho=True)
+
+    def girar(self):
+        """Um passo do trabalho de fundo, a cada segundo."""
+        agora = time.time()
+        with self.trava:
+            ajustes = saude.ajustes(self.pasta)
+            if int(agora) % 5 == 0 or not ajustes["pausado"]:
+                self.soprar_pausa()
+            if not self.comandar:
+                return
+            try:
+                outro_espera = agora - (self.pasta / "esperando").stat().st_mtime < 15
+            except OSError:
+                outro_espera = False
+            if self.processo:
+                codigo = self.processo.poll()
+                if codigo is None:
+                    if outro_espera and self.atual["sozinho"]:
+                        self.dar_a_vez()
+                        self.guardar()
+                    return
+                item, self.processo, self.atual = self.atual, None, None
+                item["estado"], item["fim"] = "erro" if codigo else "pronto", agora
+                if codigo:
+                    try:
+                        item["erro"] = (self.pasta / "saida-do-painel" / "erro.txt").read_text(encoding="utf-8")[-1500:]
+                    except OSError:
+                        item["erro"] = f"O render fechou com o código {codigo}."
+                for copia in (self.pasta / "saida-do-painel").glob("*.mp4"):  # o vídeo já está guardado na pasta dele
+                    copia.unlink(missing_ok=True)
+                self.guardar()
+                print(f"[painel] {item['estado']}: {item['cena']}", flush=True)
+            if ajustes["pausado"] or outro_espera or self.progresso()["vivo"] and self.progresso().get("origem") != "painel":
+                return
+            espera = [i for i in self.fila if i["estado"] == "espera"]
+            if not espera and ajustes["sem_parar"]:
+                self.inventar()
+                espera = [i for i in self.fila if i["estado"] == "espera"]
+            for item in espera:
+                if item["cena"] in self.cenas():
+                    return self.comecar(item)
+                item.update(estado="erro", erro="A cena foi apagada.", fim=agora)
+                self.guardar()
+
+    def cuidar(self):
+        while True:
+            try:
+                self.girar()
+            except Exception as erro:
+                print(f"[painel] {type(erro).__name__}: {erro}", flush=True)
+            time.sleep(1)
+
+    def medir_sempre(self):
+        while True:
+            if time.time() - self.visto < 30:  # sem ninguém olhando, não gasta com sensor
+                try:
+                    disco = shutil.disk_usage(self.pasta)
+                    self.medida = {**saude.medir(), "memoria": saude.memoria(), "livre": disco.free, "disco": disco.total}
+                except Exception as erro:
+                    print(f"[painel] não consegui medir: {erro}", flush=True)
+                time.sleep(9)
+            time.sleep(1)
+
+    # ---- arquivos ----
+    def pasta_do_video(self, qual):
+        if not isinstance(qual, str) or not re.fullmatch(r"[\w-]+", qual, re.A) or not (self.pasta / qual / "video.mp4").is_file():
+            raise Recusa("Esse vídeo não existe mais.", 404)
+        p = self.progresso()
+        if p["vivo"] and p.get("pasta") == qual:
+            raise Recusa("Esse vídeo está sendo refeito agora.")
+        return self.pasta / qual
+
+    def apagar_video(self, qual):
+        with self.trava:
+            shutil.rmtree(self.pasta_do_video(qual))
+
+    def limpar_quadros(self):
+        """Libera espaço: apaga as imagens soltas dos vídeos prontos. O vídeo e a capa ficam."""
+        livre = shutil.disk_usage(self.pasta).free
+        with self.trava:
+            for v in self.videos():
+                try:
+                    pasta = self.pasta_do_video(v["id"])
+                except Recusa:
+                    continue
+                shutil.rmtree(pasta / "frames", ignore_errors=True)
+                (pasta / "cena.blend").unlink(missing_ok=True)
+        return {"liberou": max(0, shutil.disk_usage(self.pasta).free - livre)}
+
+    def apagar_cena(self, qual):
+        with self.trava:
+            cena = self.cenas().get(qual) if isinstance(qual, str) else None
+            if not cena or not cena["minha"]:
+                raise Recusa("Só dá para apagar cenas criadas por você.")
+            if any(i["cena"] == qual and i["estado"] in ("espera", "rodando") for i in self.fila):
+                raise Recusa("Essa cena está na fila. Tire de lá antes.")
+            cena["arquivo"].unlink()
+
+    def tudo(self):
+        with self.trava:
+            fila = [dict(i) for i in self.fila]
+        videos = self.videos()
+        cenas = []
+        for c in self.cenas().values():
+            capa = next((v["id"] for v in videos if v["cena"] == c["id"] and v["capa"]), None)
+            cenas.append({**{k: v for k, v in c.items() if k != "arquivo"}, "capa": f"/capa/{capa}.png" if capa else
+                          f"/cena/{c['id']}.jpg" if (RAIZ / "docs" / f"{c['id']}.jpg").is_file() else None})
+        return {"agora": time.time(), "comandar": self.comandar, "progresso": self.progresso(), "fila": fila, "videos": videos[:100], "cenas": cenas,
+                "medida": self.medida, "ajustes": saude.ajustes(self.pasta), "ritmos": saude.RITMOS, "endereco": f"http://{endereco()}:{PORTA}"}
+
+
+def ajustar(e, d):
+    novos = {}
+    if "ritmo" in d:
+        if d["ritmo"] not in saude.RITMOS:
+            raise Recusa("Escolha um ritmo da lista.")
+        novos["ritmo"] = d["ritmo"]
+    if "sem_parar" in d:
+        if not isinstance(d["sem_parar"], bool):
+            raise Recusa("Valor inválido.")
+        novos["sem_parar"] = d["sem_parar"]
+        if not d["sem_parar"]:
+            with e.trava:
+                e.dar_a_vez()
+                e.guardar()
+    e.ajustar(**novos)
+
+
+# Tudo o que o celular pode mandar. O segundo valor diz se funciona também no modo que só acompanha.
+ACOES = {
+    "render": (lambda e, d: e.render(d.get("acao")), True),
+    "ajustes": (ajustar, True),
+    "pedir": (lambda e, d: {"id": e.pedir(d.get("cena"), d.get("qualidade"), d.get("fps"))}, False),
+    "fila": (lambda e, d: e.mexer(d.get("id"), d.get("acao")), False),
+    "criar": (lambda e, d: {"cena": criar.do_formulario(d)}, False),
+    "colar": (lambda e, d: {"cena": criar.da_ia(d.get("texto"))}, False),
+    "apagar-cena": (lambda e, d: e.apagar_cena(d.get("id")), False),
+    "apagar-video": (lambda e, d: e.apagar_video(d.get("id")), False),
+    "limpar": (lambda e, d: e.limpar_quadros(), False),
+}
 
 
 class Pagina(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
+    timeout = 60
+    estudio = portaria = html = None  # preenchidos ao ligar
 
     def log_message(self, *_):
         pass
 
-    def responder(self, corpo, tipo, codigo=200, **extra):
+    def responder(self, corpo, tipo="application/json", codigo=200, **extra):
+        if not isinstance(corpo, bytes):
+            corpo = json.dumps(corpo).encode()
         self.send_response(codigo)
         self.send_header("Content-Type", tipo)
         self.send_header("Content-Length", str(len(corpo)))
-        self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        for nome, valor in extra.items():
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        for nome, valor in {"Cache_Control": "no-store", **extra}.items():
             self.send_header(nome.replace("_", "-"), valor)
         self.end_headers()
         self.wfile.write(corpo)
@@ -75,28 +441,99 @@ class Pagina(BaseHTTPRequestHandler):
         extra = {"Content_Range": f"bytes {ini}-{fim}/{total}"} if m else {}
         self.responder(dados, "video/mp4", 206 if m else 200, Accept_Ranges="bytes", **extra)
 
+    def conferir(self):
+        """Só rede local, e só pelo número do computador: um site na internet não consegue se passar por este endereço."""
+        self.daqui = False
+        try:
+            ip = ipaddress.ip_address(self.client_address[0])
+            nome = urlsplit(f"//{self.headers.get('Host', '')}").hostname or ""
+            if nome != "localhost":
+                ipaddress.ip_address(nome)
+        except ValueError:
+            return False
+        self.daqui = ip.is_loopback
+        return ip.is_private or ip.is_loopback
+
+    def dono(self):
+        return self.daqui or bool(self.portaria.quem(self.headers.get("Cookie")))
+
     def do_GET(self):
-        if not ipaddress.ip_address(self.client_address[0]).is_private:
+        if not self.conferir():
             return self.responder(b"", "text/plain", 403)
         caminho = self.path.split("?")[0]
         if caminho == "/versao":  # o estudio.py pergunta se já está no ar e se alguém olha
-            corpo = {"estudio": VERSAO, "olhando": time.time() - vista["pagina"] < 15}
-            return self.responder(json.dumps(corpo).encode(), "application/json")
-        vista["qualquer"] = time.time()
+            return self.responder({"estudio": VERSAO, "olhando": time.time() - self.estudio.visto < 15, "comandar": self.estudio.comandar})
         if caminho == "/":
-            return self.responder(pagina, "text/html; charset=utf-8")
-        if caminho == "/progresso.json":
-            vista["pagina"] = time.time()
-            corpo = {**ler_progresso(), "agora": time.time(), "videos": videos(),
-                     "endereco": f"http://{endereco()}:{PORTA}"}
-            return self.responder(json.dumps(corpo).encode(), "application/json")
-        # Só dois tipos de arquivo saem daqui, e o nome não aceita barras nem "..".
-        m = re.fullmatch(r"/(?:quadro/([\w-]+)/(\d{5})\.png|video/([\w-]+)\.mp4)", caminho)
-        if m:
-            arquivo = pasta / m[1] / "frames" / f"{m[2]}.png" if m[1] else pasta / m[3] / "video.mp4"
-            if arquivo.is_file():
-                return self.responder(arquivo.read_bytes(), "image/png") if m[1] else self.video(arquivo)
-        self.responder(b"", "text/plain", 404)
+            return self.responder(self.html, "text/html; charset=utf-8",
+                                  Content_Security_Policy="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'")
+        if not self.dono():
+            return self.responder({"erro": "Digite o código."}, codigo=401)
+        if caminho == "/tudo.json":
+            self.estudio.visto = time.time()
+            corpo = self.estudio.tudo()
+            corpo["aparelhos"] = [{k: a[k] for k in ("id", "nome", "desde")} for a in self.portaria.lista()]
+            corpo["eu"] = self.portaria.quem(self.headers.get("Cookie"))
+            if self.daqui:
+                corpo["codigo"] = self.portaria.codigo  # só na tela do próprio computador
+            return self.responder(corpo)
+        if caminho == "/prompt.txt":
+            return self.arquivo(RAIZ / "PROMPT-IA.md", "text/plain; charset=utf-8")
+        # Só estes arquivos saem daqui, e o nome não aceita barras nem "..".
+        m = re.fullmatch(r"/(quadro|capa|video|cena)/([\w-]+)(?:/(\d{5}))?\.(png|mp4|jpg)", caminho, re.A)
+        pasta = self.estudio.pasta
+        onde = {("quadro", "png"): lambda: pasta / m[2] / "frames" / f"{m[3]}.png", ("capa", "png"): lambda: pasta / m[2] / "capa.png",
+                ("video", "mp4"): lambda: pasta / m[2] / "video.mp4", ("cena", "jpg"): lambda: RAIZ / "docs" / f"{m[2]}.jpg"}.get((m[1], m[4])) if m else None
+        if not onde:
+            return self.responder(b"", "text/plain", 404)
+        return self.arquivo(onde(), {"png": "image/png", "jpg": "image/jpeg", "mp4": None}[m[4]])
+
+    def arquivo(self, caminho, tipo):
+        try:
+            return self.responder(caminho.read_bytes(), tipo) if tipo else self.video(caminho)
+        except OSError:
+            self.responder(b"", "text/plain", 404)
+
+    def do_POST(self):
+        # O cabeçalho próprio e a origem impedem que outro site, aberto no mesmo navegador, mande ordens para cá.
+        origem = self.headers.get("Origin")
+        if not self.conferir() or self.headers.get("X-Estudio") != "1" or origem and origem != f"http://{self.headers.get('Host')}":
+            self.close_connection = True
+            return self.responder({"erro": "Pedido recusado."}, codigo=403)
+        try:
+            tamanho = int(self.headers.get("Content-Length", ""))
+            if not 0 <= tamanho <= 500_000:
+                raise ValueError
+            corpo = json.loads(self.rfile.read(tamanho) or b"{}")
+            if not isinstance(corpo, dict):
+                raise ValueError
+        except (ValueError, RecursionError):
+            self.close_connection = True
+            return self.responder({"erro": "Pedido inválido."}, codigo=400)
+        acao = self.path.removeprefix("/api/")
+        try:
+            if acao == "entrar":
+                chave = self.portaria.entrar(corpo.get("codigo"), self.headers.get("User-Agent", ""))
+                print("[painel] um aparelho novo entrou", flush=True)
+                mostrar_codigo(self.portaria)
+                return self.responder({"ok": True}, Set_Cookie=f"estudio={chave}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict")
+            if not self.dono():
+                raise Recusa("Digite o código.", 401)
+            if acao == "esquecer":
+                self.portaria.esquecer(corpo.get("id"))
+                return self.responder({"ok": True})
+            if acao not in ACOES:
+                raise Recusa("Não conheço essa ação.", 404)
+            fazer, sempre = ACOES[acao]
+            if not sempre and not self.estudio.comandar:
+                raise Recusa("Para isso, abra o ligar.cmd no computador.", 409)
+            return self.responder({"ok": True, **(fazer(self.estudio, corpo) or {})})
+        except Recusa as r:
+            return self.responder({"erro": str(r)}, codigo=r.codigo)
+        except criar.Recusado as r:
+            return self.responder({"erro": str(r)}, codigo=400)
+        except (OSError, subprocess.SubprocessError, TypeError) as erro:
+            print(f"[painel] {acao}: {type(erro).__name__}: {erro}", flush=True)
+            return self.responder({"erro": "O computador não conseguiu fazer isso agora. Tente de novo."}, codigo=500)
 
 
 class Servidor(ThreadingHTTPServer):
@@ -104,14 +541,79 @@ class Servidor(ThreadingHTTPServer):
     allow_reuse_address = os.name != "nt"  # no Windows isso deixaria dois programas na mesma porta
 
 
-def desligar_parado(servidor):
+def mostrar_codigo(portaria):
+    c = portaria.codigo
+    print(f"[painel] código para um aparelho novo: {c[:3]} {c[3:]}", flush=True)
+
+
+def desligar_parado(servidor, estudio):
     while True:
         time.sleep(60)
-        if time.time() - max(vista["qualquer"], ler_progresso().get("atualizado", 0)) > PARADO:
+        if time.time() - max(estudio.visto, estudio.progresso().get("atualizado", 0)) > PARADO:
             return servidor.shutdown()
 
 
+def quem_esta_no_ar():
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(f"http://127.0.0.1:{PORTA}/versao", timeout=2) as r:
+            v = json.load(r)
+            return v if isinstance(v, dict) and "estudio" in v else None
+    except (OSError, ValueError):
+        return None
+
+
+def abrir_porta(comandar):
+    try:
+        return Servidor(("0.0.0.0", PORTA), Pagina)
+    except OSError:
+        outro = quem_esta_no_ar()
+        if not comandar:
+            sys.exit(0 if outro else f"[painel] a porta {PORTA} está ocupada por outro programa")
+        if outro and outro.get("comandar"):
+            print(f"[painel] o painel já está ligado em outra janela: http://127.0.0.1:{PORTA}", flush=True)
+            webbrowser.open(f"http://127.0.0.1:{PORTA}")
+            sys.exit(0)
+        if not outro or os.name != "nt":
+            sys.exit(f"[painel] a porta {PORTA} está ocupada. Feche o outro programa e tente de novo.")
+    # É a página que só acompanha, aberta por um render. Troca pela completa; o render continua, é outro processo.
+    subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                    f"Get-NetTCPConnection -LocalPort {PORTA} -State Listen | ForEach-Object {{ Stop-Process -Id $_.OwningProcess -Force }}"], capture_output=True)
+    for _ in range(20):
+        time.sleep(0.5)
+        try:
+            return Servidor(("0.0.0.0", PORTA), Pagina)
+        except OSError:
+            pass
+    sys.exit(f"[painel] não consegui usar a porta {PORTA}. Reinicie o computador e tente de novo.")
+
+
+def main():
+    if sys.stdout:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    p = argparse.ArgumentParser()
+    p.add_argument("pasta", nargs="?", type=Path, default=os.environ.get("ESTUDIO_TRABALHO") or Path.home() / "estudio-video")
+    p.add_argument("--comandar", action="store_true", help="liga a fila e os comandos")
+    p.add_argument("--sem-navegador", action="store_true")
+    a = p.parse_args()
+    pasta = Path(a.pasta).resolve()
+    pasta.mkdir(parents=True, exist_ok=True)
+    servidor = abrir_porta(a.comandar)
+    estudio = Estudio(pasta, a.comandar)
+    Pagina.html = Path(__file__).with_name("painel.html").read_bytes()  # lida uma vez: a pasta do script pode sumir depois
+    Pagina.estudio, Pagina.portaria = estudio, Portaria(pasta)
+    for tarefa, dados in ((estudio.cuidar, ()), (estudio.medir_sempre, ()), *(() if a.comandar else ((desligar_parado, (servidor, estudio)),))):
+        threading.Thread(target=tarefa, args=dados, daemon=True).start()
+    if a.comandar:
+        atexit.register(estudio.encerrar)
+        print(f"\n  Painel do estúdio ligado. Deixe esta janela aberta.\n\n  No celular, na mesma rede Wi-Fi: http://{endereco()}:{PORTA}\n", flush=True)
+        mostrar_codigo(Pagina.portaria)
+        if not a.sem_navegador:
+            webbrowser.open(f"http://127.0.0.1:{PORTA}")
+    try:
+        servidor.serve_forever()
+    except KeyboardInterrupt:
+        print("[painel] desligando", flush=True)
+
+
 if __name__ == "__main__":
-    s = Servidor(("0.0.0.0", PORTA), Pagina)
-    threading.Thread(target=desligar_parado, args=(s,), daemon=True).start()
-    s.serve_forever()
+    main()

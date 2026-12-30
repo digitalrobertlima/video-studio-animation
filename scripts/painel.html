@@ -4,104 +4,359 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0e18">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Estúdio</title>
 <style>
-:root { color-scheme: dark; --fundo:#0b0e18; --painel:#141a2a; --linha:#26304a; --texto:#eef1f8; --fraco:#9aa6c0; --ouro:#ffb547; --erro:#ff8a7a; }
+:root { color-scheme: dark; --fundo:#0b0e18; --painel:#141a2a; --alto:#1d2539; --linha:#2a3550; --texto:#eef1f8; --fraco:#9aa6c0; --ouro:#ffb547; --escuro:#1c1200; --bom:#6fd8a4; --erro:#ff8a7a; }
 * { box-sizing: border-box; margin: 0; }
-body { background: var(--fundo); color: var(--texto); font: 16px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; min-height: 100dvh;
-  padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); }
-main { max-width: 1160px; margin: auto; display: grid; gap: 20px; }
-header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
-h1 { font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
-.fraco { color: var(--fraco); font-size: 14px; }
-.tela { background: #000; border-radius: 14px; overflow: hidden; aspect-ratio: 16/9; max-height: 72dvh; width: 100%; display: grid; place-items: center; }
-.tela > * { width: 100%; height: 100%; object-fit: contain; grid-area: 1/1; }
-.tela p { height: auto; padding: 24px; text-align: center; color: var(--fraco); }
+body { background: var(--fundo); color: var(--texto); font: 16px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; min-height: 100dvh; -webkit-tap-highlight-color: transparent; }
 [hidden] { display: none !important; }
-.numero { font-size: clamp(56px, 18vw, 88px); line-height: 1; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-.estado { font-size: 18px; margin-top: 6px; }
-.barra { height: 10px; background: var(--linha); border-radius: 9px; overflow: hidden; margin: 18px 0; }
-.barra i { display: block; height: 100%; width: 0; background: var(--ouro); border-radius: 9px; transition: width .6s ease; }
+button, input, textarea { font: inherit; color: inherit; }
+button { border: 0; background: none; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--ouro); outline-offset: 2px; border-radius: 8px; }
+main { max-width: 1080px; margin: auto; padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 112px max(16px, env(safe-area-inset-left)); }
+header { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; margin-bottom: 12px; }
+h1 { font-size: 22px; font-weight: 650; letter-spacing: -.01em; }
+h2 { font-size: 16px; font-weight: 600; margin: 28px 0 10px; }
+.fraco { color: var(--fraco); font-size: 14px; }
+.sinal { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--fraco); }
+.sinal::before { content: ""; width: 8px; height: 8px; border-radius: 9px; background: var(--bom); }
+.sinal.ruim::before { background: var(--erro); }
+nav { position: fixed; inset: auto 0 0; z-index: 5; display: flex; background: var(--painel); border-top: 1px solid var(--linha); padding: 6px max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); }
+nav button { flex: 1; min-height: 56px; display: grid; place-items: center; align-content: center; gap: 2px; font-size: 12px; color: var(--fraco); border-radius: 12px; position: relative; }
+nav svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+nav [aria-current] { color: var(--ouro); }
+nav b { position: absolute; top: 4px; left: calc(50% + 8px); min-width: 18px; padding: 0 5px; border-radius: 9px; background: var(--ouro); color: var(--escuro); font-size: 12px; line-height: 18px; }
+.botao { display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 12px 18px; border-radius: 14px; background: var(--alto); font-weight: 600; text-decoration: none; color: var(--texto); text-align: center; width: 100%; }
+.botao.forte { background: var(--ouro); color: var(--escuro); }
+.botao.perigo { color: var(--erro); }
+.botao:active { filter: brightness(1.15); }
+.botao:disabled { opacity: .5; }
+.par { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 14px; }
+.tela { background: #000; border-radius: 16px; overflow: hidden; aspect-ratio: 16/9; max-height: 62dvh; width: 100%; display: grid; place-items: center; }
+.tela.alta { aspect-ratio: auto; height: 56dvh; }
+.tela > * { width: 100%; height: 100%; object-fit: contain; grid-area: 1/1; min-height: 0; }
+.tela p { height: auto; padding: 24px; text-align: center; color: var(--fraco); }
+.numero { font-size: clamp(52px, 16vw, 80px); line-height: 1; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; margin-top: 18px; }
+.estado { font-size: 18px; margin-top: 4px; }
+.barra { height: 10px; background: var(--linha); border-radius: 9px; overflow: hidden; margin: 14px 0; }
+.barra i { display: block; height: 100%; background: var(--ouro); border-radius: 9px; transition: width .6s ease; }
 dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
 dt { color: var(--fraco); font-size: 13px; }
 dd { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.baixar { display: block; text-align: center; background: var(--ouro); color: #1c1200; font-weight: 600; text-decoration: none; border-radius: 12px; padding: 14px; margin-top: 20px; }
-pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--painel); border-radius: 12px; padding: 14px; color: var(--erro); font-size: 13px; margin-top: 16px; max-height: 40dvh; overflow: auto; }
-h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
-ul { list-style: none; padding: 0; }
-li a { display: flex; justify-content: space-between; gap: 12px; padding: 13px 0; color: var(--texto); text-decoration: none; border-top: 1px solid var(--linha); }
-a:focus-visible { outline: 3px solid var(--ouro); outline-offset: 3px; border-radius: 6px; }
-.celular { background: var(--painel); border-radius: 12px; padding: 14px; }
-.celular b { display: block; font-size: 20px; overflow-wrap: anywhere; user-select: all; }
-@media (min-width: 900px) { .meio { display: grid; grid-template-columns: 1.7fr 1fr; gap: 32px; align-items: center; } .numero { font-size: 80px; } }
-@media (max-width: 899px) { .meio { display: grid; gap: 20px; } }
+.aviso { background: var(--painel); border-radius: 14px; padding: 14px 16px; margin: 14px 0; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--painel); border-radius: 12px; padding: 14px; color: var(--erro); font-size: 13px; margin-top: 14px; max-height: 34dvh; overflow: auto; }
+.lista { list-style: none; padding: 0; display: grid; gap: 10px; }
+.item { background: var(--painel); border-radius: 16px; padding: 12px; display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; }
+.item > div { min-width: 0; }
+.item strong, .cartao strong { display: block; font-weight: 600; overflow-wrap: anywhere; line-height: 1.3; }
+.item .acoes { grid-column: 1/-1; display: flex; gap: 8px; }
+.item .acoes .botao { min-height: 48px; padding: 8px; font-size: 15px; background: var(--alto); }
+.foto { width: 100%; aspect-ratio: 16/9; border-radius: 10px; object-fit: cover; background: linear-gradient(135deg, #1d2539, #0b0e18); display: block; }
+.grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 156px), 1fr)); gap: 12px; }
+.cartao { display: block; width: 100%; background: var(--painel); border-radius: 16px; padding: 10px; text-align: left; border: 2px solid transparent; }
+.cartao .foto { margin-bottom: 8px; }
+.escolhas { display: grid; gap: 10px; }
+.escolha { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 14px 16px; border-radius: 16px; background: var(--painel); border: 2px solid transparent; text-align: left; }
+.escolha strong { display: block; font-weight: 600; }
+.escolha[aria-pressed=true], .cartao[aria-pressed=true] { border-color: var(--ouro); background: var(--alto); }
+.cor { width: 34px; height: 34px; border-radius: 99px; flex: none; }
+.duas { grid-template-columns: 1fr 1fr; }
+.passo { max-width: 560px; margin: auto; }
+.passo > p { margin-bottom: 18px; }
+.passo h2 { font-size: 26px; line-height: 1.2; letter-spacing: -.02em; margin: 8px 0 8px; text-wrap: balance; }
+.passo .botao.forte { margin-top: 18px; }
+input, textarea { width: 100%; background: var(--painel); border: 2px solid var(--linha); border-radius: 14px; padding: 14px; min-height: 52px; }
+input:focus, textarea:focus { border-color: var(--ouro); outline: none; }
+label { display: block; margin-bottom: 12px; font-size: 14px; color: var(--fraco); }
+label input, label textarea { margin-top: 4px; font-size: 16px; color: var(--texto); }
+.codigo { text-align: center; font-size: 34px; letter-spacing: .3em; font-weight: 650; padding-left: calc(14px + .3em); }
+.termo { display: grid; gap: 6px; background: var(--painel); border-radius: 16px; padding: 14px 16px; }
+.termo div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.termo b { font-size: 26px; font-variant-numeric: tabular-nums; }
+.termo .barra { margin: 4px 0; }
+.quente i { background: var(--erro); }
+.medidas { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+#recado { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); translate: -50% 0; background: var(--texto); color: #10141f; padding: 12px 18px; border-radius: 14px; font-weight: 600; width: max-content; max-width: calc(100% - 32px); z-index: 9; }
+.grande { font-size: 30px; font-weight: 700; letter-spacing: .08em; user-select: all; }
+@media (min-width: 760px), (orientation: landscape) and (max-height: 520px) {
+  main { padding-left: calc(112px + env(safe-area-inset-left)); padding-bottom: 32px; }
+  nav { inset: 0 auto 0 0; width: calc(88px + env(safe-area-inset-left)); flex-direction: column; justify-content: center; gap: 6px; border-top: 0; border-right: 1px solid var(--linha); }
+  nav button { flex: 0 1 68px; min-height: 48px; }
+  .meio { display: grid; grid-template-columns: 1.6fr 1fr; gap: 28px; align-items: center; }
+  .numero { margin-top: 0; font-size: 64px; }
+  .fila-larga { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
+  #recado { bottom: 24px; }
+}
+body.sem-menu main { padding-left: max(16px, env(safe-area-inset-left)); }
 @media (prefers-reduced-motion: reduce) { .barra i { transition: none; } }
 </style>
 </head>
-<body>
+<body class="sem-menu">
 <main>
-  <header><h1 id="cena">Estúdio</h1><span class="fraco" id="sinal" role="status"></span></header>
-  <div class="meio">
-    <div class="tela"><p id="vazio">A primeira imagem aparece aqui.</p><img id="quadro" alt="Último quadro pronto" hidden><video id="video" controls playsinline loop hidden></video></div>
-    <section>
-      <div class="numero" id="pct">0%</div>
-      <p class="estado" id="estado">Procurando o render…</p>
-      <div class="barra" role="progressbar" aria-label="Progresso do render" aria-valuemin="0" aria-valuemax="100" id="barra"><i></i></div>
-      <dl><div><dt>Quadros</dt><dd id="feitos">–</dd></div><div><dt>Por quadro</dt><dd id="ritmo">–</dd></div><div><dt id="rotulo">Falta</dt><dd id="falta">–</dd></div></dl>
-      <a class="baixar" id="baixar" hidden>Baixar o vídeo</a>
-      <pre id="erro" hidden></pre>
-    </section>
-  </div>
-  <section id="outros" hidden><h2>Vídeos prontos</h2><ul id="lista"></ul></section>
-  <p class="celular fraco" id="celular" hidden>Para ver no celular, na mesma rede Wi-Fi, abra:<b></b></p>
+  <header><h1 id="titulo">Estúdio</h1><span class="sinal" id="sinal" role="status">Ligando</span></header>
+  <div id="corpo"></div>
 </main>
+<nav id="menu" aria-label="Telas" hidden></nav>
+<div id="recado" role="status" hidden></div>
 <script>
+'use strict';
 const $ = (id) => document.getElementById(id);
-const nomes = { vazio: 'Nenhum render ainda', montando: 'Montando a cena', renderizando: 'Renderizando', juntando: 'Juntando o vídeo', pronto: 'Vídeo pronto', erro: 'O render parou com erro' };
-const tempo = (s) => { s = Math.max(0, Math.round(s)); if (s < 60) return `${s} s`; const m = Math.round(s / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
-let imagem = '', filme = '', listados = '', falhas = 0;
-
-function mostrar(d) {
-  const total = d.total || 0, feitos = d.feitos || 0, fim = d.estado === 'pronto';
-  // Mais de 10 minutos sem notícia: o notebook suspendeu ou a janela foi fechada.
-  const parado = ['montando', 'renderizando', 'juntando'].includes(d.estado) && d.agora - d.atualizado > 600;
-  const pct = fim ? 100 : total ? Math.min(99, Math.floor(feitos / total * 100)) : 0;
-  $('cena').textContent = d.cena ? `Cena ${d.cena}${d.fps ? ` · ${d.fps} FPS` : ''}` : 'Estúdio';
-  $('pct').textContent = `${pct}%`;
-  $('estado').textContent = parado ? 'Sem notícia há mais de 10 minutos. Veja se o notebook está ligado.' : d.estado === 'renderizando' && !d.por_quadro ? 'Preparando o primeiro quadro' : nomes[d.estado] || d.estado;
-  $('barra').firstElementChild.style.width = `${pct}%`; $('barra').setAttribute('aria-valuenow', pct);
-  $('feitos').textContent = total ? `${feitos} de ${total}` : '–';
-  $('ritmo').textContent = d.por_quadro ? `${d.por_quadro.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s` : '–';
-  $('rotulo').textContent = fim ? 'Levou' : 'Falta';
-  $('falta').textContent = fim ? tempo(d.atualizado - d.inicio) : d.estado === 'renderizando' && d.por_quadro && !parado ? tempo((total - feitos) * d.por_quadro) : '–';
-  document.title = d.estado === 'vazio' ? 'Estúdio' : fim ? 'Vídeo pronto' : `${pct}% · ${d.cena}`;
-  const src = d.quadro != null && d.pasta ? `/quadro/${d.pasta}/${String(d.quadro).padStart(5, '0')}.png` : '';
-  if (src !== imagem) { imagem = src; if (src) $('quadro').src = src; }
-  $('quadro').hidden = !src || fim; $('vazio').hidden = !!src || fim;
-  const v = fim ? `/video/${d.pasta}.mp4` : '', chave = v + (fim ? d.atualizado : '');
-  if (chave !== filme) { filme = chave; if (v) { $('video').src = v; $('baixar').href = v; $('baixar').download = `${d.cena}.mp4`; } else $('video').removeAttribute('src'); }
-  $('video').hidden = $('baixar').hidden = !fim;
-  $('erro').hidden = d.estado !== 'erro'; $('erro').textContent = d.erro || '';
-  const outros = d.videos.filter((x) => !(fim && x.id === d.pasta)), lista = JSON.stringify(outros);
-  if (lista !== listados) {
-    listados = lista; $('outros').hidden = !outros.length;
-    $('lista').replaceChildren(...outros.map((x) => {
-      const li = document.createElement('li'), a = document.createElement('a'), n = document.createElement('span'), q = document.createElement('span');
-      a.href = `/video/${x.id}.mp4`; n.textContent = x.id.replace(/-[0-9a-f]{8}$/, ''); q.className = 'fraco';
-      q.textContent = new Date(x.quando * 1000).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-      a.append(n, q); li.append(a); return li;
-    }));
+const h = (tag, dados = {}, ...filhos) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(dados)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k in e && k !== 'list' && typeof v !== 'string') e[k] = v; else e.setAttribute(k === 'className' ? 'class' : k, v);
   }
-  const aqui = ['localhost', '127.0.0.1'].includes(location.hostname);
-  $('celular').hidden = !aqui || d.endereco.includes('127.0.0.1'); $('celular').querySelector('b').textContent = d.endereco;
-}
-async function buscar() {
+  e.append(...filhos.flat(9).filter((f) => f != null && f !== false));
+  return e;
+};
+const botao = (texto, onclick, classe = '', extra = {}) => h('button', { type: 'button', className: `botao ${classe}`, onclick, ...extra }, texto);
+const tempo = (s) => { s = Math.max(0, Math.round(s)); if (s < 60) return `${s} s`; const m = Math.round(s / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
+const quando = (t) => new Date(t * 1000).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const espaco = (b) => b > 1e9 ? `${(b / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} GB` : `${Math.max(1, Math.round(b / 1e6))} MB`;
+const QUALIDADE = { previa: 'Prévia', final: 'Final' };
+const nomeCena = (id) => { const n = id.replace(/^meu-/, '').replace(/-\d{4}-\d{6}$/, '').replaceAll('-', ' '); return n[0].toUpperCase() + n.slice(1); };
+const memoria = { ler: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, por: (k, v) => { try { localStorage.setItem(k, v); } catch { /* sem armazenamento, só repete a apresentação */ } } };
+
+let D = null, tela = 'agora', passo = null, falhas = 0, desenho = '', aberto = null, confirmar = '';
+
+function recado(texto) { $('recado').textContent = texto; $('recado').hidden = false; clearTimeout(recado.t); recado.t = setTimeout(() => { $('recado').hidden = true; }, 4500); }
+async function mandar(acao, dados = {}, dito) {
   try {
-    const r = await fetch('/progresso.json', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
-    mostrar(await r.json()); falhas = 0; $('sinal').textContent = 'Ao vivo';
-  } catch { if (++falhas > 2) $('sinal').textContent = 'Sem contato com o notebook'; }
-  setTimeout(buscar, 2000);
+    const r = await fetch(`/api/${acao}`, { method: 'POST', headers: { 'X-Estudio': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(dados), signal: AbortSignal.timeout(30000) });
+    const c = await r.json();
+    if (!r.ok) { recado(c.erro); return null; }
+    $('recado').hidden = true; if (dito) recado(dito);
+    await buscar(true);
+    return c;
+  } catch { recado('O notebook não respondeu. Confira a Wi-Fi e tente de novo.'); return null; }
 }
+// Ação sem volta: o primeiro toque pergunta, o segundo faz.
+const duasVezes = (chave, texto, pergunta, fazer) => botao(confirmar === chave ? pergunta : texto, () => {
+  if (confirmar === chave) { confirmar = ''; return fazer(); }
+  confirmar = chave; desenhar(true); setTimeout(() => { if (confirmar === chave) { confirmar = ''; desenhar(true); } }, 5000);
+}, 'perigo');
+const foto = (src) => src ? h('img', { className: 'foto', src, alt: '', loading: 'lazy' }) : h('div', { className: 'foto' });
+const altaDe = (cena) => { const r = D.cenas.find((c) => c.id === cena)?.resolucao; return r && r[1] > r[0] ? 'alta' : ''; };
+const capaDe = (cena) => D.cenas.find((c) => c.id === cena)?.capa;
+
+// ---- entrar e primeira vez ----
+function entrar() {
+  const campo = h('input', { className: 'codigo', inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: '7', 'aria-label': 'Código de seis números', placeholder: '000000' });
+  const ir = async (e) => {
+    e.preventDefault();
+    const r = await mandar('entrar', { codigo: campo.value });
+    if (!r) { campo.value = ''; campo.focus(); }
+  };
+  return h('form', { className: 'passo', onsubmit: ir }, h('h2', {}, 'Digite o código que está no notebook'),
+    h('p', { className: 'fraco' }, 'São seis números, na janela do painel. É só na primeira vez neste aparelho.'), campo, h('button', { className: 'botao forte' }, 'Entrar'));
+}
+const RITMO = {
+  leve: ['Leve', 'Descansa entre as imagens e para mais cedo. Demora mais.'],
+  normal: ['Normal', 'Trabalha direto e só interrompe para esfriar.'],
+  forte: ['Forte', 'Aceita mais calor para acabar antes.'],
+};
+const limites = (r) => `Para em ${D.ritmos[r].placa} °C na placa de vídeo ou ${D.ritmos[r].processador} °C no processador.`;
+const escolherRitmo = () => h('div', { className: 'escolhas' }, Object.entries(RITMO).map(([r, [nome, frase]]) =>
+  h('button', { type: 'button', className: 'escolha', 'aria-pressed': String(D.ajustes.ritmo === r), onclick: () => mandar('ajustes', { ritmo: r }) },
+    h('span', {}, h('strong', {}, nome), h('span', { className: 'fraco' }, `${frase} ${limites(r)}`)))));
+const escolherSemParar = () => h('div', { className: 'escolhas' }, [[true, 'Não ficar parado', 'Fila vazia? Ele faz a versão final das cenas que ainda não têm. Um pedido seu passa na frente.'], [false, 'Só o que eu pedir', 'Quando a fila acaba, o notebook descansa.']].map(([v, nome, frase]) =>
+  h('button', { type: 'button', className: 'escolha', 'aria-pressed': String(D.ajustes.sem_parar === v), onclick: () => mandar('ajustes', { sem_parar: v }) },
+    h('span', {}, h('strong', {}, nome), h('span', { className: 'fraco' }, frase)))));
+const boasVindas = [
+  () => ['Quanto o notebook pode esquentar?', 'O painel mede a temperatura e segura o trabalho sozinho. Dá para mudar depois.', escolherRitmo()],
+  () => ['E quando a fila acabar?', 'Escolha o que o notebook faz quando você não pediu mais nada.', escolherSemParar()],
+];
+
+// ---- agora ----
+function agora() {
+  const p = D.progresso, fim = p.estado === 'pronto', total = p.total || 0, feitos = p.feitos || 0;
+  const pct = fim ? 100 : total ? Math.min(99, Math.floor(feitos / total * 100)) : 0;
+  const caiu = ['montando', 'renderizando', 'juntando'].includes(p.estado) && !p.vivo;
+  const espera = D.fila.filter((i) => i.estado === 'espera').length, pausado = D.ajustes.pausado;
+  if (!p.vivo && !fim && p.estado !== 'erro' && !caiu) {
+    return h('div', { className: 'passo' }, h('h2', {}, pausado ? 'Tudo pausado' : espera ? 'Já vai começar' : 'O notebook está livre'),
+      h('p', { className: 'fraco' }, pausado ? 'Nada começa enquanto estiver pausado.' : espera ? 'O próximo vídeo da fila começa em alguns segundos.' : 'Escolha uma cena e ele começa a trabalhar.'),
+      pausado ? botao('Continuar', () => mandar('render', { acao: 'continuar' }), 'forte') : !espera && D.comandar && botao('Criar um vídeo', () => ir('criar'), 'forte'));
+  }
+  const segura = { calor: 'Esfriando. Volta sozinho.', bateria: 'Bateria baixa. Ligue o notebook na tomada.', pausa: 'Pausado' }[p.vivo && p.segurando];
+  const estado = caiu ? 'O render parou no meio. O que ficou pronto está guardado.' : segura || (p.vivo && pausado ? 'Pausa depois desta imagem' : p.estado === 'renderizando' && !p.por_quadro ? 'Preparando a primeira imagem' :
+    { montando: 'Montando a cena', renderizando: 'Renderizando', juntando: 'Juntando o vídeo', pronto: 'Vídeo pronto', erro: 'O render parou com erro' }[p.estado]);
+  const quadro = p.quadro != null && p.pasta ? `/quadro/${p.pasta}/${String(p.quadro).padStart(5, '0')}.png` : '', meu = D.fila.find((i) => i.estado === 'rodando');
+  return h('div', {}, h('div', { className: 'meio' },
+    h('div', { className: `tela ${altaDe(p.cena)}` }, fim ? h('video', { src: `/video/${p.pasta}.mp4`, controls: true, playsinline: '', loop: true }) : quadro ? h('img', { src: quadro, alt: 'Última imagem pronta' }) : h('p', {}, 'A primeira imagem aparece aqui.')),
+    h('section', {}, h('div', { className: 'numero' }, `${pct}%`), h('p', { className: 'estado' }, estado),
+      h('p', { className: 'fraco' }, p.cena ? nomeCena(p.cena) : '', p.origem === 'github' ? ', pedido pelo GitHub' : meu?.sozinho ? ', para não ficar parado' : ''),
+      h('div', { className: 'barra', role: 'progressbar', 'aria-label': 'Progresso', 'aria-valuenow': String(pct), 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', { style: `width:${pct}%` })),
+      h('dl', {}, [['Imagens', total ? `${feitos} de ${total}` : '–'], ['Cada uma', p.por_quadro ? `${p.por_quadro.toLocaleString('pt-BR')} s` : '–'],
+        [fim ? 'Levou' : 'Falta', fim ? tempo(p.atualizado - p.inicio) : p.vivo && p.por_quadro && !segura ? tempo((total - feitos) * p.por_quadro) : '–']].map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, b)))),
+      p.vivo && h('div', { className: 'par' }, pausado ? botao('Continuar', () => mandar('render', { acao: 'continuar' }), 'forte') : botao('Pausar', () => mandar('render', { acao: 'pausar' })),
+        meu && duasVezes('parar', 'Cancelar', 'Cancelar mesmo?', () => mandar('render', { acao: 'parar' }, 'Cancelado. As imagens prontas ficaram guardadas.'))),
+      fim && h('a', { className: 'botao forte', style: 'margin-top:14px', href: `/video/${p.pasta}.mp4`, download: `${p.cena}.mp4` }, 'Baixar o vídeo'),
+      !p.vivo && D.comandar && !espera && botao('Criar outro', () => ir('criar'), '', { style: 'margin-top:10px' }),
+      p.estado === 'erro' && h('pre', {}, p.erro || ''))));
+}
+
+// ---- criar ----
+const CORES = { ouro: ['Ouro', '#ffa12e'], azul: ['Azul', '#3d7dff'], verde: ['Verde', '#32cf74'], vermelho: ['Vermelho', '#ff4a3a'], roxo: ['Roxo', '#9a52ff'] };
+const OBJETOS = { argola: ['Argola', 'Um anel grosso girando'], esfera: ['Esfera', 'Uma bola de metal'], cubo: ['Cubo', 'Em pé, na ponta'], aneis: ['Anéis', 'Três anéis em volta de uma luz'], palavra: ['Palavra em 3D', 'A primeira frase vira letra acesa'] };
+const FORMATOS = { 'em-pe': ['Em pé', 'Reels, Status e TikTok'], deitado: ['Deitado', 'YouTube e televisão'], quadrado: ['Quadrado', 'Feed'] };
+const pronto = (cena) => { passo = { tipo: 'qualidade', cena }; desenhar(true); };
+const voltar = (para) => botao('Voltar', () => { passo = para; desenhar(true); }, '', { style: 'margin-top:10px' });
+const opcoes = (lista, valor, escolher, duas) => h('div', { className: `escolhas ${duas ? 'duas' : ''}` }, Object.entries(lista).map(([k, [nome, extra]]) =>
+  h('button', { type: 'button', className: 'escolha', 'aria-pressed': String(valor === k), onclick: () => escolher(k) },
+    extra?.startsWith('#') && h('span', { className: 'cor', style: `background:${extra}` }), h('span', {}, h('strong', {}, nome), extra && !extra.startsWith('#') && h('span', { className: 'fraco' }, extra)))));
+
+function estimar(c, q, fps) {
+  const v = D.videos.find((x) => x.cena === c.id && x.qualidade === q && x.por_quadro);
+  const n = Math.round(c.segundos * (fps || (q === 'previa' ? 12 : c.fps)));
+  return v ? `${n} imagens, uns ${tempo(n * v.por_quadro)}` : `${n} imagens. O tempo eu só sei depois da primeira vez.`;
+}
+function criar() {
+  if (!D.comandar) return soAcompanha();
+  if (!passo) {
+    return h('div', {}, h('div', { className: 'escolhas' },
+      h('button', { type: 'button', className: 'escolha', onclick: () => { passo = { tipo: 'frases', frases: ['', '', ''] }; desenhar(true); } }, h('span', {}, h('strong', {}, 'Fazer um vídeo com as minhas frases'), h('span', { className: 'fraco' }, 'Você escreve, escolhe o objeto e a cor'))),
+      h('button', { type: 'button', className: 'escolha', onclick: () => { passo = { tipo: 'colar' }; desenhar(true); } }, h('span', {}, h('strong', {}, 'Colar uma cena feita por IA'), h('span', { className: 'fraco' }, 'Claude, Gemini, DeepSeek ou outra')))),
+    h('h2', {}, 'Ou escolha uma cena pronta'), h('div', { className: 'grade' }, D.cenas.map((c) => h('button', { type: 'button', className: 'cartao', onclick: () => pronto(c.id) },
+      foto(c.capa), h('strong', {}, nomeCena(c.id)), h('span', { className: 'fraco' }, `${tempo(c.segundos)}${c.som ? ', com som' : ''}`)))));
+  }
+  const P = passo, mudar = (novo) => { passo = { ...P, ...novo }; desenhar(true); };
+  if (P.tipo === 'frases') {
+    const campos = P.frases.map((f, i) => h('label', {}, `Frase ${i + 1}${i ? ' (se quiser)' : ''}`, h('input', { value: f, maxlength: '60', oninput: (e) => { P.frases[i] = e.target.value; } })));
+    return h('form', { className: 'passo', onsubmit: (e) => { e.preventDefault(); if (P.frases.some((f) => f.trim())) mudar({ tipo: 'objeto' }); else recado('Escreva pelo menos uma frase.'); } },
+      h('h2', {}, 'O que o vídeo diz?'), h('p', { className: 'fraco' }, 'Cada frase fica 3 segundos na tela.'), campos, h('button', { className: 'botao forte' }, 'Continuar'), voltar(null));
+  }
+  if (P.tipo === 'objeto') return h('div', { className: 'passo' }, h('h2', {}, 'O que aparece no centro?'), opcoes(OBJETOS, P.objeto, (objeto) => mudar({ objeto, tipo: 'cor' })), voltar({ ...P, tipo: 'frases' }));
+  if (P.tipo === 'cor') return h('div', { className: 'passo' }, h('h2', {}, 'Qual cor?'), opcoes(CORES, P.cor, (cor) => mudar({ cor, tipo: 'formato' }), true), voltar({ ...P, tipo: 'objeto' }));
+  if (P.tipo === 'formato') {
+    return h('div', { className: 'passo' }, h('h2', {}, 'Onde você vai postar?'), opcoes(FORMATOS, P.formato, async (formato) => {
+      const r = await mandar('criar', { frases: P.frases, objeto: P.objeto, cor: P.cor, formato });
+      if (r) pronto(r.cena);
+    }), voltar({ ...P, tipo: 'cor' }));
+  }
+  if (P.tipo === 'colar') {
+    const campo = h('textarea', { rows: '8', 'aria-label': 'Cena feita pela IA', placeholder: 'Cole aqui a resposta da IA', oninput: (e) => { P.texto = e.target.value; } }); campo.value = P.texto || '';
+    return h('div', { className: 'passo' }, h('h2', {}, 'Peça a cena para uma IA'), h('p', { className: 'fraco' }, 'Copie as instruções, cole na IA e escreva seu pedido no fim. Depois volte e cole a resposta.'),
+      botao('Copiar as instruções', copiarInstrucoes), h('div', { style: 'height:14px' }), campo,
+      botao('Conferir a cena', async () => { const r = await mandar('colar', { texto: campo.value }); if (r) pronto(r.cena); }, 'forte'), voltar(null));
+  }
+  const c = D.cenas.find((x) => x.id === P.cena);
+  if (!c) return h('div', { className: 'passo' }, h('p', {}, 'Essa cena não existe mais.'), voltar(null));
+  const pedir = async (qualidade) => { if (await mandar('pedir', { cena: c.id, qualidade, fps: P.fps || null }, 'Entrou na fila.')) { passo = null; if (tela === 'criar') ir('agora'); } };
+  return h('div', { className: 'passo' }, c.capa && foto(c.capa), h('h2', {}, nomeCena(c.id)),
+    h('div', { className: 'escolhas' }, [['previa', 'Prévia rápida', 'Imagem menor, para ver se gostou.'], ['final', 'Versão final', `${c.resolucao.join(' x ')}, com acabamento.`]].map(([q, nome, frase]) =>
+      h('button', { type: 'button', className: 'escolha', onclick: () => pedir(q) }, h('span', {}, h('strong', {}, nome), h('span', { className: 'fraco' }, `${frase} ${estimar(c, q, P.fps)}`))))),
+    h('h2', { style: 'font-size:16px;margin-top:24px' }, 'Imagens por segundo'), h('div', { className: 'par', style: 'grid-template-columns:repeat(4,1fr);margin:0' }, [[null, 'Normal'], [12, '12'], [24, '24'], [30, '30']].map(([f, nome]) =>
+      h('button', { type: 'button', className: 'cartao', style: 'text-align:center;min-height:48px;padding:8px 4px', 'aria-pressed': String((P.fps || null) === f), onclick: () => mudar({ fps: f }) }, nome))),
+    c.minha && h('div', { style: 'margin-top:24px' }, duasVezes(`cena${c.id}`, 'Apagar esta cena', 'Apagar mesmo?', async () => { if (await mandar('apagar-cena', { id: c.id }, 'Cena apagada.')) { passo = null; desenhar(true); } })), voltar(null));
+}
+async function copiarInstrucoes() {
+  try {
+    const t = await (await fetch('/prompt.txt')).text(), a = h('textarea', { style: 'position:fixed;top:0;opacity:0', readonly: '' });
+    a.value = t; document.body.append(a); a.select(); a.setSelectionRange(0, t.length);
+    const ok = document.execCommand('copy'); a.remove(); // navigator.clipboard só existe em endereço https
+    recado(ok ? 'Instruções copiadas. Agora cole na IA.' : 'Não consegui copiar neste navegador.');
+  } catch { recado('Não consegui copiar agora.'); }
+}
+const soAcompanha = () => h('div', { className: 'passo' }, h('h2', {}, 'Agora só dá para acompanhar'), h('p', { className: 'fraco' }, 'Para criar e montar a fila daqui, abra o arquivo ligar.cmd, na pasta do estúdio no notebook.'));
+
+// ---- fila ----
+function fila() {
+  if (!D.comandar) return soAcompanha();
+  const linha = (i, n) => h('li', { className: 'item' }, foto(capaDe(i.cena)), h('div', {}, h('strong', {}, nomeCena(i.cena)),
+    h('span', { className: 'fraco' }, `${QUALIDADE[i.qualidade]}${i.fps ? `, ${i.fps} por segundo` : ''}${i.sozinho ? ', para não ficar parado' : ''}`), h('br'),
+    h('span', { className: 'fraco' }, { rodando: 'Rodando agora', espera: `${n + 1}º da fila`, erro: 'Deu erro', parado: 'Cancelado' }[i.estado])),
+  h('div', { className: 'acoes' }, i.estado === 'espera' && n > 0 && botao('Fazer primeiro', () => mandar('fila', { id: i.id, acao: 'primeiro' })),
+    ['erro', 'parado'].includes(i.estado) && botao('Tentar de novo', () => mandar('fila', { id: i.id, acao: 'repetir' }, 'Voltou para a fila.')),
+    i.estado === 'rodando' ? botao('Ver', () => ir('agora')) : botao('Tirar', () => mandar('fila', { id: i.id, acao: 'tirar' }))),
+  i.estado === 'erro' && h('pre', { style: 'grid-column:1/-1;margin:0' }, i.erro || ''));
+  const rodando = D.fila.filter((i) => i.estado === 'rodando'), espera = D.fila.filter((i) => i.estado === 'espera'), ruins = D.fila.filter((i) => ['erro', 'parado'].includes(i.estado)).reverse();
+  return h('div', {}, D.ajustes.pausado && h('div', { className: 'aviso' }, 'A fila está pausada.', botao('Continuar', () => mandar('render', { acao: 'continuar' }), 'forte', { style: 'margin-top:10px' })),
+    rodando.length + espera.length ? h('ul', { className: 'lista fila-larga' }, rodando.map(linha), espera.map(linha)) : h('div', { className: 'passo' }, h('h2', {}, 'A fila está vazia'), h('p', { className: 'fraco' }, 'Peça vários vídeos de uma vez. O notebook faz um por um.'), botao('Criar um vídeo', () => ir('criar'), 'forte')),
+    ruins.length > 0 && [h('h2', {}, 'Não terminaram'), h('ul', { className: 'lista fila-larga' }, ruins.map(linha))],
+    h('h2', {}, 'Quando a fila acabar'), escolherSemParar());
+}
+
+// ---- vídeos ----
+function videos() {
+  const v = D.videos.find((x) => x.id === aberto);
+  if (v) {
+    return h('div', { className: 'passo' }, h('div', { className: `tela ${altaDe(v.cena)}` }, h('video', { src: `/video/${v.id}.mp4`, controls: true, playsinline: '', loop: true, poster: v.capa ? `/capa/${v.id}.png` : null })),
+      h('h2', {}, nomeCena(v.cena)), h('p', { className: 'fraco' }, `${QUALIDADE[v.qualidade]}, ${espaco(v.tamanho)}, ${quando(v.quando)}`),
+      h('a', { className: 'botao forte', href: `/video/${v.id}.mp4`, download: `${v.cena}.mp4` }, 'Baixar'),
+      D.comandar && v.qualidade === 'previa' && D.cenas.some((c) => c.id === v.cena) && botao('Gostei, fazer a versão final', () => mandar('pedir', { cena: v.cena, qualidade: 'final' }, 'Entrou na fila.'), '', { style: 'margin-top:10px' }),
+      h('div', { className: 'par', style: 'margin-top:10px' }, botao('Voltar', () => { aberto = null; desenhar(true); }),
+        D.comandar && duasVezes(`video${v.id}`, 'Apagar', 'Apagar mesmo?', async () => { if (await mandar('apagar-video', { id: v.id }, 'Vídeo apagado.')) { aberto = null; desenhar(true); } })));
+  }
+  if (!D.videos.length) return h('div', { className: 'passo' }, h('h2', {}, 'Nenhum vídeo pronto ainda'), h('p', { className: 'fraco' }, 'Eles aparecem aqui quando terminam.'));
+  return h('div', { className: 'grade' }, D.videos.map((x) => h('button', { type: 'button', className: 'cartao', onclick: () => { aberto = x.id; desenhar(true); } },
+    foto(x.capa ? `/capa/${x.id}.png` : capaDe(x.cena)), h('strong', {}, nomeCena(x.cena)), h('span', { className: 'fraco' }, `${QUALIDADE[x.qualidade]}, ${quando(x.quando)}`))));
+}
+
+// ---- notebook ----
+function notebook() {
+  const m = D.medida, r = D.ritmos[D.ajustes.ritmo];
+  const termo = (nome, graus, limite, extra) => h('div', { className: 'termo' }, h('div', {}, h('span', {}, nome), h('b', {}, graus != null ? `${graus} °C` : '–')),
+    graus != null ? [h('div', { className: `barra ${graus >= limite ? 'quente' : ''}`, style: 'display:block' }, h('i', { style: `width:${Math.min(100, graus / limite * 100)}%` })), h('span', { className: 'fraco' }, `Para em ${limite} °C${extra}`)]
+      : h('span', { className: 'fraco' }, 'Este computador não informou a temperatura.'));
+  const caixa = (nome, valor, frase) => h('div', { className: 'termo' }, h('div', {}, h('span', {}, nome), h('b', {}, valor)), frase && h('span', { className: 'fraco' }, frase));
+  const semSensor = m.quando && m.placa?.graus == null && m.processador == null;
+  return h('div', {}, semSensor && h('div', { className: 'aviso' }, 'Este computador não informou nenhuma temperatura, então o painel não consegue parar pelo calor. O ritmo Leve ainda dá descanso entre as imagens.'),
+    h('div', { className: 'medidas' }, termo('Placa de vídeo', m.placa?.graus, r.placa, m.placa?.uso != null ? `. Em uso: ${m.placa.uso}%` : ''), termo('Processador', m.processador, r.processador, ''),
+    m.energia && caixa(m.energia.tomada ? 'Na tomada' : 'Na bateria', m.energia.bateria != null ? `${m.energia.bateria}%` : '–', 'Fora da tomada, para em 30%.'), m.memoria != null && caixa('Memória em uso', `${m.memoria}%`), m.livre && caixa('Espaço livre', espaco(m.livre))),
+  h('h2', {}, 'Ritmo'), escolherRitmo(),
+  D.comandar && [h('h2', {}, 'Espaço'), h('p', { className: 'fraco', style: 'margin-bottom:10px' }, 'Cada vídeo guarda as imagens soltas que o formaram. Apagar libera espaço, e o vídeo continua.'),
+    duasVezes('limpar', 'Apagar as imagens soltas', 'Apagar mesmo?', async () => { const x = await mandar('limpar'); if (x) recado(`Liberou ${espaco(x.liberou)}.`); })],
+  h('h2', {}, 'Aparelhos que podem entrar'), D.codigo && h('div', { className: 'aviso' }, h('p', { className: 'fraco' }, `No celular, na mesma Wi-Fi, abra ${D.endereco} e digite:`), h('span', { className: 'grande' }, `${D.codigo.slice(0, 3)} ${D.codigo.slice(3)}`)),
+  D.aparelhos.length ? h('ul', { className: 'lista' }, D.aparelhos.map((a) => h('li', { className: 'item', style: 'grid-template-columns:1fr auto' }, h('div', {}, h('strong', {}, a.nome + (a.id === D.eu ? ' (este)' : '')), h('span', { className: 'fraco' }, `Desde ${quando(a.desde)}`)),
+    duasVezes(`ap${a.id}`, 'Tirar', 'Tirar mesmo?', () => mandar('esquecer', { id: a.id }))))) : h('p', { className: 'fraco' }, 'Nenhum celular entrou ainda.'));
+}
+
+// ---- moldura ----
+const TELAS = {
+  agora: ['Agora', agora, 'M8 5v14l11-7z'], criar: ['Criar', criar, 'M12 5v14M5 12h14'], fila: ['Fila', fila, 'M4 6h16M4 12h16M4 18h10'],
+  videos: ['Vídeos', videos, 'M4 5h16v14H4zM4 10h16M9 5v5M15 5v5'], notebook: ['Notebook', notebook, 'M5 5h14v10H5zM2 19h20'],
+};
+function ir(nova) { tela = nova; confirmar = ''; if (nova !== 'criar') passo = null; if (nova !== 'videos') aberto = null; desenhar(true); scrollTo(0, 0); }
+function menu() {
+  const n = D.fila.filter((i) => i.estado === 'espera').length;
+  $('menu').replaceChildren(...Object.entries(TELAS).map(([id, [nome, , icone]]) => {
+    const b = h('button', { type: 'button', onclick: () => ir(id), 'aria-current': id === tela ? 'page' : null }); b.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${icone}"/></svg>`;
+    b.append(nome); if (id === 'fila' && n) b.append(h('b', { 'aria-label': `${n} esperando` }, String(n))); return b;
+  }));
+}
+function desenhar(forcar) {
+  const etapa = Number(memoria.ler('estudio-inicio') || 0), novo = D.comandar && etapa < boasVindas.length;
+  // Só redesenha quando algo da tela mudou: assim o vídeo não recomeça e o texto digitado não some.
+  const p = D.progresso, usa = { agora: [p.estado, p.vivo, p.quadro, p.feitos, p.segurando, p.por_quadro, D.ajustes, D.fila.map((i) => i.estado)], criar: [passo?.tipo === 'qualidade' || !passo ? [D.cenas, D.videos.length] : 0],
+    fila: [D.fila, D.ajustes], videos: [aberto ? D.videos.some((v) => v.id === aberto) : D.videos], notebook: [{ ...D.medida, quando: 0 }, D.ajustes, D.aparelhos, D.codigo] }[tela];
+  const chave = JSON.stringify([tela, novo && etapa, usa, novo && D.ajustes]);
+  if (!forcar && chave === desenho) return;
+  desenho = chave;
+  document.body.classList.toggle('sem-menu', novo); $('menu').hidden = novo;
+  $('titulo').textContent = novo ? 'Estúdio' : TELAS[tela][0];
+  if (novo) {
+    const [pergunta, frase, conteudo] = boasVindas[etapa]();
+    $('corpo').replaceChildren(h('div', { className: 'passo' }, h('p', { className: 'fraco', style: 'margin:0' }, `${etapa + 1} de ${boasVindas.length}`), h('h2', {}, pergunta), h('p', { className: 'fraco' }, frase), conteudo,
+      botao(etapa + 1 < boasVindas.length ? 'Continuar' : 'Começar', () => { memoria.por('estudio-inicio', etapa + 1); if (etapa + 1 >= boasVindas.length) { D.progresso.vivo || (tela = 'criar'); } desenhar(true); scrollTo(0, 0); }, 'forte')));
+    return;
+  }
+  menu(); $('corpo').replaceChildren(TELAS[tela][1]());
+}
+let relogio = 0;
+async function buscar(ja) {
+  clearTimeout(relogio);
+  try {
+    const r = await fetch('/tudo.json', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    if (r.status === 401) { D = null; $('menu').hidden = true; document.body.classList.add('sem-menu'); if (desenho !== 'entrar') { desenho = 'entrar'; $('titulo').textContent = 'Estúdio'; $('corpo').replaceChildren(entrar()); } }
+    else { D = await r.json(); desenhar(ja === true); }
+    falhas = 0; $('sinal').textContent = 'Ligado'; $('sinal').classList.remove('ruim');
+  } catch { if (++falhas > 2) { $('sinal').textContent = 'Sem contato com o notebook'; $('sinal').classList.add('ruim'); } }
+  clearTimeout(relogio); relogio = setTimeout(buscar, document.hidden ? 15000 : 2000);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) buscar(); });
 buscar();
 </script>
 </body>
