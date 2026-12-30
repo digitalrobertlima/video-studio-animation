@@ -1,7 +1,7 @@
 {
   "nome": "09-minerador",
   "cena": "cenas/longo.py",
-  "versao": "8a3fb48a",
+  "versao": "04eec83f",
   "fps": 24,
   "resolucao": [
     854,

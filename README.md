@@ -124,8 +124,15 @@ roteiro -> voz -> capitulos.py -> um render por capítulo -> juntar.py
 | Capítulos | `capitulos.py cenas/longo-tempos.json specs/longo SOM_INTEIRO.m4a` | muda o tempo ou o desenho de uma cena |
 | Render | `estudio.py --spec specs/longo/04-mar.json --previa` | muda aquela spec |
 | Montagem | `juntar.py PASTA_DOS_VIDEOS completo.mp4` | fica pronto o último capítulo |
+| Ampliar | `ampliar.py completo.mp4 completo-1080p.mp4` | muda o vídeo de entrada |
 
 O workflow [`runner/capitulos.yml`](runner/capitulos.yml) põe os capítulos numa fila. Com um PC, eles rodam um depois do outro. Com vários, cada PC livre com a etiqueta `blender` pega o próximo. Se um desligar no meio, só o capítulo dele é refeito.
+
+### Renderizar pequeno e ampliar
+
+![À esquerda, o quadro de 480x270 só esticado; à direita, ampliado para 1080p](docs/ampliar.jpg)
+
+`scripts/ampliar.py` usa o [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (BSD de 3 cláusulas). Bordas e textos ficam bem mais nítidos. Letra que já nasceu borrada continua errada, então a versão final parte de 640x360 ou mais. O workflow é o [`runner/ampliar.yml`](runner/ampliar.yml).
 
 ## Narração e trilha
 
