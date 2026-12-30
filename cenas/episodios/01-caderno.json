@@ -1,0 +1,14 @@
+{
+  "titulo": "O caderno do Seu Zé",
+  "voz": "cadu",
+  "velocidade": 1.0,
+  "respiro": 0.5,
+  "pausa": 0.7,
+  "cenas": [
+    {"id": "venda", "fala": "Seu Zé anota o fiado num caderno."},
+    {"id": "folha", "fala": "Se alguém arranca uma folha, quem é que prova quanto você deve?"},
+    {"id": "rua", "fala": "Agora, imagine que a rua inteira tem uma cópia igual do caderno."},
+    {"id": "mentira", "fala": "Se um tentar mentir, todos os outros mostram a verdade."},
+    {"id": "nome", "fala": "O Bitcoin funciona assim: [0.4] um caderno que todo mundo confere, e ninguém manda sozinho."}
+  ]
+}

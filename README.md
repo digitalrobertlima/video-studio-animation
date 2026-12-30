@@ -183,6 +183,19 @@ O workflow [`runner/capitulos.yml`](runner/capitulos.yml) põe os capítulos num
 
 `scripts/ampliar.py` usa o [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (BSD de 3 cláusulas). Bordas e textos ficam bem mais nítidos. Letra que já nasceu borrada continua errada, então a versão final parte de 640x360 ou mais. O workflow é o [`runner/ampliar.yml`](runner/ampliar.yml).
 
+## Episódios curtos, para quem nunca ouviu falar
+
+![Seu Zé anota o fiado, alguém arranca a folha, a rua inteira tem uma cópia igual do caderno e a cópia mexida aparece em vermelho](docs/caderno.jpg)
+
+`specs/episodios/01-caderno.json` tem uns 30 segundos e uma ideia só: um caderno que todo mundo confere. As regras da série:
+
+1. Dá para entender só ouvindo e olhando. Nada depende de saber ler.
+2. A situação do dia a dia vem primeiro, e o nome técnico só no fim.
+3. Uma ideia por episódio, repetida na última frase.
+4. Nenhuma promessa de ganho.
+
+A cena é [`cenas/caderno.py`](cenas/caderno.py) e o texto é [`cenas/episodios/01-caderno.json`](cenas/episodios/01-caderno.json). O campo `marcas` da spec diz em que quadro cada frase começa. A spec vem sem áudio: grave o texto com a sua voz ou com `narrar.py`, acerte as `marcas` e junte o som na montagem.
+
 ## Narração e trilha
 
 O roteiro fica em [`cenas/bitcoin-roteiro.json`](cenas/bitcoin-roteiro.json). A voz sai primeiro, e as imagens seguem os tempos dela.
@@ -198,10 +211,12 @@ bash scripts/misturar.sh som/voz.wav som/trilha.wav som/final.m4a som/efeitos.wa
 | --- | --- | --- |
 | `grave` (padrão), `media`, `leve`, `clara` | No seu computador, sem internet | Sim, avisando que a voz é gerada por máquina ([Supertonic 3, OpenRAIL-M](https://huggingface.co/Supertone/supertonic-3/blob/main/LICENSE)) |
 | `alex`, `santa`, `dora` | No seu computador, sem internet | Sim ([Kokoro-82M, Apache 2.0](https://huggingface.co/hexgrad/Kokoro-82M)) |
+| `cadu`, `jeff` | No seu computador, sem internet | Sim, são de domínio público ([Piper](https://huggingface.co/rhasspy/piper-voices), CC0) |
+| `faber` | No seu computador, sem internet | Sim, dando crédito à base Hi-Fi TTS (Piper, CC BY 4.0) |
 | `antonio`, `francisca`, `thalita` | Serviço da Microsoft, pela internet | Não está claro: não há [regra pública para esse uso](https://learn.microsoft.com/answers/a/12839267). Para vender, use o plano pago do Azure |
 | A sua, com `--gravadas PASTA` | Um áudio por cena, com o nome dela | Sim, é sua |
 
-O começo de `scripts/narrar.py` diz o que instalar e de onde baixar cada voz. Com `--conferir`, um reconhecedor de fala ouve cada frase e fica com a melhor de até seis gravações. Os áudios de `cenas/audio/` usam as vozes `grave` (filme) e `leve` (fibra), **geradas por máquina**. Os efeitos sonoros são sintetizados por `scripts/efeitos.py`. A trilha é composta pelo [Gerador de músicas](https://github.com/digitalrobertlima/music), e a mixagem vem do [Reels Studio](https://github.com/digitalrobertlima/reels-studio): a música abaixa sozinha enquanto há fala.
+O começo de `scripts/narrar.py` diz o que instalar e de onde baixar cada voz. Com `--conferir`, um reconhecedor de fala ouve cada frase, recusa a que soar em outro idioma e fica com a melhor de até seis gravações. Os áudios de `cenas/audio/` usam as vozes `grave` (filme) e `leve` (fibra), **geradas por máquina**. Os efeitos sonoros são sintetizados por `scripts/efeitos.py`. A trilha é composta pelo [Gerador de músicas](https://github.com/digitalrobertlima/music), e a mixagem vem do [Reels Studio](https://github.com/digitalrobertlima/reels-studio): a música abaixa sozinha enquanto há fala.
 
 ## O que o Claude faz bem e onde ele falha
 

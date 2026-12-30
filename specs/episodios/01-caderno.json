@@ -1,0 +1,28 @@
+{
+  "nome": "01-caderno",
+  "titulo": "O caderno do Seu Zé",
+  "cena": "cenas/caderno.py",
+  "fps": 24,
+  "resolucao": [
+    854,
+    480
+  ],
+  "amostras": 32,
+  "frames": {
+    "inicio": 1,
+    "fim": 782
+  },
+  "marcas": {
+    "venda": 34,
+    "folha": 120,
+    "prova": 178,
+    "rua": 254,
+    "copia": 339,
+    "mentira": 403,
+    "outros": 453,
+    "nome": 544,
+    "caderno": 594,
+    "ninguem": 658,
+    "fim": 691
+  }
+}

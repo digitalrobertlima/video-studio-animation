@@ -10,11 +10,15 @@ Três caminhos:
      alex, santa, dora: Kokoro-82M (Apache 2.0).
        pip install kokoro-onnx soundfile ; arquivos kokoro-v1.0.onnx e voices-v1.0.bin, de
        https://github.com/thewh1teagle/kokoro-onnx/releases/tag/model-files-v1.0
+     cadu, jeff, faber: Piper. As vozes cadu e jeff nasceram só de gravações CC0, de uso livre; a faber parte de um
+     modelo treinado com o Hi-Fi TTS (CC BY 4.0). O programa é GPL, e o áudio que ele gera é seu.
+       pip install piper-tts ; arquivos pt_BR-cadu-medium.onnx e .onnx.json (e os das outras), de
+       https://huggingface.co/rhasspy/piper-voices/tree/main/pt/pt_BR
   2. Vozes neurais da Microsoft: antonio, francisca, thalita (precisa de internet e de: pip install edge-tts).
   3. Voz de gente: --gravadas aponta para uma pasta com um áudio por cena, com o nome da cena (celular.m4a, bits.wav...).
 
-Com --conferir (pip install faster-whisper), cada frase das vozes Supertonic é gravada várias vezes e fica a que um
-programa de reconhecimento de fala entendeu melhor. Ele baixa o modelo uma vez, do Hugging Face.
+Com --conferir (pip install faster-whisper), cada frase é gravada várias vezes e fica a que um programa de
+reconhecimento de fala entendeu melhor. Ele também avisa se alguma frase soou em outra língua. Ele baixa o modelo uma vez, do Hugging Face.
 
 No roteiro, "pronuncia" troca a escrita de uma palavra só na hora de falar, e [0.6] dentro da fala é uma pausa de 0,6 segundo, e "respiro" é o silêncio entre duas frases.
 
@@ -36,6 +40,7 @@ from pathlib import Path
 TAXA, ENTRADA, FINAL = 48000, 1.2, 2.5  # segundos de respiro no começo e no fim
 MICROSOFT = {"antonio": "pt-BR-AntonioNeural", "francisca": "pt-BR-FranciscaNeural", "thalita": "pt-BR-ThalitaMultilingualNeural"}
 KOKORO = {"alex": "pm_alex", "santa": "pm_santa", "dora": "pf_dora"}
+PIPER = ("cadu", "jeff", "faber")
 SUPERTONIC = {"grave": (6, 1.0), "media": (8, 1.0), "leve": (5, 1.0), "clara": (2, 1.15)}  # número da voz e ritmo dela
 
 
@@ -88,7 +93,7 @@ def microsoft(cenas, voz, ritmo, pasta):
 
 
 def ouvinte():
-    """Devolve uma função que diz quanto do texto foi entendido, de 0 a 1."""
+    """Devolve uma função que ouve a gravação como quem não leu o texto: quanto se entendeu (0 a 1), o quê, e se soou português."""
     import difflib
     import unicodedata
 
@@ -101,12 +106,43 @@ def ouvinte():
 
     def nota(arquivo, texto):
         r = subprocess.run([os.environ.get("FFMPEG", "ffmpeg"), "-v", "error", "-i", str(arquivo), "-ar", "16000", "-ac", "1", "-f", "f32le", "-"], capture_output=True)
-        ouvido = " ".join(x.text for x in modelo.transcribe(np.frombuffer(r.stdout, np.float32), language="pt", beam_size=3)[0]).strip()
-        return difflib.SequenceMatcher(None, letras(ouvido), letras(texto)).ratio(), ouvido
+        trechos, info = modelo.transcribe(np.frombuffer(r.stdout, np.float32), beam_size=3)  # sem dizer a língua: se soar inglês, aparece aqui
+        ouvido = " ".join(x.text for x in trechos).strip()
+        pt = dict(info.all_language_probs or [(info.language, info.language_probability)]).get("pt", 0)
+        return difflib.SequenceMatcher(None, letras(ouvido), letras(texto)).ratio() - (0.5 if pt < 0.5 else 0), ouvido, pt
     return nota
 
 
-def supertonic(cenas, voz, ritmo, pasta, modelo, conferir=False, memoria=None):
+def no_computador(partes, falar, marca, tomadas, memoria, conferir):
+    """Grava cada frase com falar(texto, tomada, arquivo). Com --conferir, fica a tomada que se entende melhor."""
+    nota = ouvinte() if conferir else None
+    prontas = {c["id"]: memoria / (hashlib.sha256(f"{marca}|{conferir}|{c['fala']}".encode()).hexdigest()[:16] + ".wav") for c in partes}
+    memoria.mkdir(parents=True, exist_ok=True)
+    ruins = []
+    for c in partes:
+        destino = prontas[c["id"]]
+        if destino.is_file():  # mudou uma frase? só ela é gravada de novo
+            continue
+        melhor, rascunho, escolhida = (-1, "", 0), memoria / "tomada.wav", memoria / "escolhida.wav"
+        for n in range(tomadas if nota else 1):
+            falar(c["fala"], n, rascunho)
+            atual = nota(rascunho, c["texto"]) if nota else (0, "", 1)
+            if atual[0] > melhor[0]:
+                melhor = atual
+                rascunho.replace(escolhida)
+            if melhor[0] > 0.97 and melhor[2] > 0.8:
+                break
+        escolhida.replace(destino)
+        if nota:
+            print(f"{melhor[0]:.2f} pt {melhor[2]:.2f} {c['texto']} => {melhor[1]}", flush=True)
+            if melhor[2] < 0.5:
+                ruins.append(c["texto"])
+    if ruins:
+        print("ATENÇÃO, não soou português; mude o texto destas frases:", *ruins, sep="\n  ", flush=True)
+    return prontas
+
+
+def supertonic(voz, ritmo, modelo):
     try:
         import sherpa_onnx
         import soundfile
@@ -121,32 +157,16 @@ def supertonic(cenas, voz, ritmo, pasta, modelo, conferir=False, memoria=None):
         sys.exit(f"não achei {', '.join(faltam)}; aponte a pasta do Supertonic com --modelo")
     motor = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(
         supertonic=sherpa_onnx.OfflineTtsSupertonicModelConfig(**{k: str(a) for k, a in arquivos.items()}), num_threads=4)))
-    nota = ouvinte() if conferir else None
-    prontas = {c["id"]: memoria / (hashlib.sha256(f"{voz}|{ritmo}|{conferir}|{c['fala']}".encode()).hexdigest()[:16] + ".wav") for c in cenas}
-    memoria.mkdir(parents=True, exist_ok=True)
-    for c in cenas:
-        if prontas[c["id"]].is_file():  # mudou uma frase? só ela é gravada de novo
-            continue
-        melhor = -1
-        for passos in (12, 16, 20, 24, 10, 14) if nota else (12,):
-            g = sherpa_onnx.GenerationConfig()
-            g.sid, g.num_steps, g.speed, g.extra["lang"] = voz[0], passos, ritmo * voz[1], "pt"
-            som = motor.generate(c["fala"], g)
-            tomada = pasta / "tomada.wav"
-            soundfile.write(tomada, som.samples, som.sample_rate)
-            valor, ouvido = nota(tomada, c["texto"]) if nota else (0, "")
-            if valor > melhor:
-                melhor, entendido = valor, ouvido
-                tomada.replace(pasta / f"{c['id']}.wav")
-            if melhor > 0.97:
-                break
-        (pasta / f"{c['id']}.wav").replace(prontas[c["id"]])
-        if nota:
-            print(f"{melhor:.2f} {c['texto']} => {entendido}", flush=True)
-    return prontas
+
+    def falar(texto, n, arquivo):
+        g = sherpa_onnx.GenerationConfig()
+        g.sid, g.num_steps, g.speed, g.extra["lang"] = voz[0], (12, 16, 20, 24, 10, 14)[n], ritmo * voz[1], "pt"
+        som = motor.generate(texto, g)
+        soundfile.write(arquivo, som.samples, som.sample_rate)
+    return falar
 
 
-def kokoro(cenas, voz, ritmo, pasta, modelo):
+def kokoro(voz, ritmo, modelo):
     try:
         import soundfile
         from kokoro_onnx import Kokoro
@@ -156,10 +176,27 @@ def kokoro(cenas, voz, ritmo, pasta, modelo):
     if not all(a.is_file() for a in arquivos):
         sys.exit(f"não achei {arquivos[0].name} e {arquivos[1].name}; aponte a pasta com --modelo")
     motor = Kokoro(*map(str, arquivos))
-    for c in cenas:
-        som, taxa = motor.create(c["fala"], voice=voz, speed=ritmo, lang="pt-br")
-        soundfile.write(pasta / f"{c['id']}.wav", som, taxa)
-    return {c["id"]: pasta / f"{c['id']}.wav" for c in cenas}
+    # Esta voz fala sempre igual: cada tomada muda um pouco o ritmo.
+    return lambda texto, n, arquivo: soundfile.write(arquivo, *motor.create(texto, voice=voz, speed=ritmo * (1, 0.95, 1.05)[n], lang="pt-br"))
+
+
+def piper(voz, ritmo, modelo):
+    try:
+        try:
+            from piper_tts import PiperVoice, SynthesisConfig
+        except ImportError:
+            from piper import PiperVoice, SynthesisConfig
+    except ImportError:
+        sys.exit("falta a biblioteca: pip install piper-tts")
+    arquivo_voz = Path(modelo or ".") / f"pt_BR-{voz}-medium.onnx"
+    if not arquivo_voz.is_file():
+        sys.exit(f"não achei {arquivo_voz.name}; aponte a pasta com --modelo")
+    motor = PiperVoice.load(arquivo_voz)
+
+    def falar(texto, n, arquivo):
+        with wave.open(str(arquivo), "wb") as w:
+            motor.synthesize_wav(texto, w, syn_config=SynthesisConfig(length_scale=1 / ritmo, noise_scale=0.5, noise_w_scale=0.333))
+    return falar
 
 
 def gravadas(cenas, origem):
@@ -174,7 +211,7 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("roteiro")
     p.add_argument("saida")
-    p.add_argument("--voz", choices=[*SUPERTONIC, *KOKORO, *MICROSOFT], help="padrão: a do roteiro, ou grave")
+    p.add_argument("--voz", choices=[*SUPERTONIC, *KOKORO, *PIPER, *MICROSOFT], help="padrão: a do roteiro, ou grave")
     p.add_argument("--modelo", help="pasta com os arquivos da voz")
     p.add_argument("--gravadas", help="pasta com a sua voz gravada, um arquivo por cena")
     p.add_argument("--conferir", action="store_true", help="grava várias vezes e fica com a mais bem pronunciada")
@@ -190,10 +227,9 @@ def main():
             audios, voz = gravadas(cenas, a.gravadas), "gravada"
         elif voz in MICROSOFT:
             audios = microsoft(partes, MICROSOFT[voz], ritmo, Path(t))
-        elif voz in SUPERTONIC:
-            audios = supertonic(partes, SUPERTONIC[voz], ritmo, Path(t), a.modelo, a.conferir, saida / "frases")
         else:
-            audios = kokoro(partes, KOKORO[voz], ritmo, Path(t), a.modelo)
+            motor, tomadas = (supertonic(SUPERTONIC[voz], ritmo, a.modelo), 6) if voz in SUPERTONIC else (piper(voz, ritmo, a.modelo), 5) if voz in PIPER else (kokoro(KOKORO[voz], ritmo, a.modelo), 3)
+            audios = no_computador(partes, motor, f"{voz}|{ritmo}", tomadas, saida / "frases", a.conferir)
         # A conta é em amostras, não em segundos arredondados: a sincronia não escorrega.
         silencio = lambda s: bytes(2 * round(s * TAXA))
         trilha, tempos, frases = bytearray(silencio(ENTRADA)), [], []
