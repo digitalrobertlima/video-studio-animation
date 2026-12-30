@@ -1,0 +1,521 @@
+{
+ "cenas": [
+  {
+   "id": "celular",
+   "inicio": 0,
+   "fala_ate": 8.214,
+   "fim": 11.274
+  },
+  {
+   "id": "chave",
+   "inicio": 11.274,
+   "fala_ate": 26.882,
+   "fim": 29.742
+  },
+  {
+   "id": "fibra",
+   "inicio": 29.742,
+   "fala_ate": 40.674,
+   "fim": 44.534
+  },
+  {
+   "id": "mar",
+   "inicio": 44.534,
+   "fala_ate": 60.077,
+   "fim": 63.137
+  },
+  {
+   "id": "no",
+   "inicio": 63.137,
+   "fala_ate": 74.724,
+   "fim": 77.584
+  },
+  {
+   "id": "duplo",
+   "inicio": 77.584,
+   "fala_ate": 91.351,
+   "fim": 94.411
+  },
+  {
+   "id": "rede",
+   "inicio": 94.411,
+   "fala_ate": 101.643,
+   "fim": 104.703
+  },
+  {
+   "id": "espera",
+   "inicio": 104.703,
+   "fala_ate": 115.096,
+   "fim": 118.156
+  },
+  {
+   "id": "minerador",
+   "inicio": 118.156,
+   "fala_ate": 128.959,
+   "fim": 132.619
+  },
+  {
+   "id": "diferenca",
+   "inicio": 132.619,
+   "fala_ate": 145.948,
+   "fim": 149.008
+  },
+  {
+   "id": "dez",
+   "inicio": 149.008,
+   "fala_ate": 163.347,
+   "fim": 166.207
+  },
+  {
+   "id": "corrente",
+   "inicio": 166.207,
+   "fala_ate": 172.675,
+   "fim": 175.735
+  },
+  {
+   "id": "andares",
+   "inicio": 175.735,
+   "fala_ate": 189.008,
+   "fim": 192.068
+  },
+  {
+   "id": "metade",
+   "inicio": 192.068,
+   "fala_ate": 205.966,
+   "fim": 209.226
+  },
+  {
+   "id": "fracao",
+   "inicio": 209.226,
+   "fala_ate": 220.857,
+   "fim": 223.917
+  },
+  {
+   "id": "origem",
+   "inicio": 223.917,
+   "fala_ate": 237.8,
+   "fim": 240.86
+  },
+  {
+   "id": "pizza",
+   "inicio": 240.86,
+   "fala_ate": 252.024,
+   "fim": 255.284
+  },
+  {
+   "id": "energia",
+   "inicio": 255.284,
+   "fala_ate": 266.045,
+   "fim": 269.105
+  },
+  {
+   "id": "cuidado",
+   "inicio": 269.105,
+   "fala_ate": 281.012,
+   "fim": 284.272
+  },
+  {
+   "id": "final",
+   "inicio": 284.272,
+   "fala_ate": 292.141,
+   "fim": 299.901
+  }
+ ],
+ "frases": [
+  {
+   "cena": "celular",
+   "inicio": 1.2,
+   "fala": "Você aperta enviar."
+  },
+  {
+   "cena": "celular",
+   "inicio": 2.774,
+   "fala": "E o seu dinheiro vira luz."
+  },
+  {
+   "cena": "celular",
+   "inicio": 4.85,
+   "fala": "Nos próximos cinco minutos, você vai viajar junto com ele."
+  },
+  {
+   "cena": "chave",
+   "inicio": 11.274,
+   "fala": "Antes de sair, o pagamento precisa da sua assinatura."
+  },
+  {
+   "cena": "chave",
+   "inicio": 14.772,
+   "fala": "Quem assina é a sua chave, que fica guardada com você."
+  },
+  {
+   "cena": "chave",
+   "inicio": 17.882,
+   "fala": "A assinatura só vale para este pagamento, e ninguém consegue falsificar."
+  },
+  {
+   "cena": "chave",
+   "inicio": 22.953,
+   "fala": "A chave não viaja, ela fica com você."
+  },
+  {
+   "cena": "chave",
+   "inicio": 25.302,
+   "fala": "Só a assinatura segue em frente."
+  },
+  {
+   "cena": "fibra",
+   "inicio": 29.742,
+   "fala": "Agora você é um bit, dentro de um vidro mais fino que um fio de cabelo."
+  },
+  {
+   "cena": "fibra",
+   "inicio": 34.693,
+   "fala": "A luz acesa é um."
+  },
+  {
+   "cena": "fibra",
+   "inicio": 36.15,
+   "fala": "A luz apagada é zero."
+  },
+  {
+   "cena": "fibra",
+   "inicio": 38.009,
+   "fala": "E você corre a duzentos mil quilômetros por segundo."
+  },
+  {
+   "cena": "mar",
+   "inicio": 44.534,
+   "fala": "Se a Ana mora do outro lado do oceano, você vai pelo fundo do mar."
+  },
+  {
+   "cena": "mar",
+   "inicio": 48.568,
+   "fala": "Num cabo quase da grossura de uma mangueira de jardim."
+  },
+  {
+   "cena": "mar",
+   "inicio": 52.138,
+   "fala": "Por cabos assim passa quase toda a internet entre os continentes."
+  },
+  {
+   "cena": "mar",
+   "inicio": 56.236,
+   "fala": "Peixes em cima, escuridão em volta, e você, aceso, lá dentro."
+  },
+  {
+   "cena": "no",
+   "inicio": 63.137,
+   "fala": "Isto é um nó: um computador comum, na casa de alguém."
+  },
+  {
+   "cena": "no",
+   "inicio": 67.12,
+   "fala": "Ele confere a assinatura, confere o livro de contas, e passa adiante."
+  },
+  {
+   "cena": "no",
+   "inicio": 71.719,
+   "fala": "Qualquer pessoa pode ter um, sem pedir licença a ninguém."
+  },
+  {
+   "cena": "duplo",
+   "inicio": 77.584,
+   "fala": "E se alguém tentar gastar o mesmo dinheiro duas vezes?"
+  },
+  {
+   "cena": "duplo",
+   "inicio": 80.909,
+   "fala": "Uma nota de papel sai da sua mão."
+  },
+  {
+   "cena": "duplo",
+   "inicio": 83.177,
+   "fala": "Mas no computador, copiar é fácil."
+  },
+  {
+   "cena": "duplo",
+   "inicio": 85.544,
+   "fala": "Por isso o nó olha o livro de contas."
+  },
+  {
+   "cena": "duplo",
+   "inicio": 87.802,
+   "fala": "O primeiro pagamento passa."
+  },
+  {
+   "cena": "duplo",
+   "inicio": 89.747,
+   "fala": "A cópia é barrada na porta."
+  },
+  {
+   "cena": "rede",
+   "inicio": 94.411,
+   "fala": "Em segundos, milhares de nós já sabem."
+  },
+  {
+   "cena": "rede",
+   "inicio": 96.889,
+   "fala": "Não existe um computador central para desligar."
+  },
+  {
+   "cena": "rede",
+   "inicio": 100.052,
+   "fala": "Se um cai, os outros continuam."
+  },
+  {
+   "cena": "espera",
+   "inicio": 104.703,
+   "fala": "Agora você entra numa sala de espera."
+  },
+  {
+   "cena": "espera",
+   "inicio": 107.282,
+   "fala": "Milhares de pagamentos aguardam um lugar no próximo bloco."
+  },
+  {
+   "cena": "espera",
+   "inicio": 111.16,
+   "fala": "Cada um leva uma pequena taxa."
+  },
+  {
+   "cena": "espera",
+   "inicio": 113.062,
+   "fala": "Quem paga mais costuma embarcar primeiro."
+  },
+  {
+   "cena": "minerador",
+   "inicio": 118.156,
+   "fala": "O minerador é outra coisa."
+  },
+  {
+   "cena": "minerador",
+   "inicio": 119.995,
+   "fala": "Uma máquina que testa trilhões de números por segundo,"
+  },
+  {
+   "cena": "minerador",
+   "inicio": 123.218,
+   "fala": "como quem gira o segredo de um cofre."
+  },
+  {
+   "cena": "minerador",
+   "inicio": 125.672,
+   "fala": "Quase todos os palpites erram."
+  },
+  {
+   "cena": "minerador",
+   "inicio": 127.797,
+   "fala": "Até que um deles acerta."
+  },
+  {
+   "cena": "diferenca",
+   "inicio": 132.619,
+   "fala": "Então, guarde a diferença."
+  },
+  {
+   "cena": "diferenca",
+   "inicio": 134.368,
+   "fala": "O minerador gasta energia para propor o próximo bloco."
+  },
+  {
+   "cena": "diferenca",
+   "inicio": 138.06,
+   "fala": "O nó é o fiscal: confere tudo, e recusa o que estiver errado."
+  },
+  {
+   "cena": "diferenca",
+   "inicio": 142.517,
+   "fala": "Nem o minerador mais forte do mundo consegue criar moeda falsa."
+  },
+  {
+   "cena": "dez",
+   "inicio": 149.008,
+   "fala": "No mundo inteiro, alguém acerta a cada dez minutos, em média."
+  },
+  {
+   "cena": "dez",
+   "inicio": 153.463,
+   "fala": "E se chegarem mais máquinas?"
+  },
+  {
+   "cena": "dez",
+   "inicio": 155.176,
+   "fala": "O segredo fica mais difícil."
+  },
+  {
+   "cena": "dez",
+   "inicio": 157.216,
+   "fala": "Se elas forem embora, fica mais fácil."
+  },
+  {
+   "cena": "dez",
+   "inicio": 159.513,
+   "fala": "A cada duas semanas, mais ou menos, a rede se ajusta sozinha."
+  },
+  {
+   "cena": "corrente",
+   "inicio": 166.207,
+   "fala": "Quem ganha tranca o bloco, e prende no anterior."
+  },
+  {
+   "cena": "corrente",
+   "inicio": 169.064,
+   "fala": "Se alguém mexer no passado, a corrente quebra."
+  },
+  {
+   "cena": "corrente",
+   "inicio": 171.929,
+   "fala": "E todo mundo vê."
+  },
+  {
+   "cena": "andares",
+   "inicio": 175.735,
+   "fala": "Cada bloco novo é mais um peso em cima do seu."
+  },
+  {
+   "cena": "andares",
+   "inicio": 178.701,
+   "fala": "Para mudar o seu pagamento, seria preciso refazer todos eles, mais rápido que o resto do mundo."
+  },
+  {
+   "cena": "andares",
+   "inicio": 184.813,
+   "fala": "Depois de uns seis blocos, cerca de uma hora, quase ninguém mais duvida."
+  },
+  {
+   "cena": "metade",
+   "inicio": 192.068,
+   "fala": "Quem tranca um bloco também ganha bitcoins novos."
+  },
+  {
+   "cena": "metade",
+   "inicio": 195.082,
+   "fala": "No começo, eram cinquenta por bloco."
+  },
+  {
+   "cena": "metade",
+   "inicio": 197.156,
+   "fala": "A cada quatro anos, mais ou menos, esse prêmio cai pela metade."
+  },
+  {
+   "cena": "metade",
+   "inicio": 201.122,
+   "fala": "Por isso existe um limite: nunca vão existir mais de vinte e um milhões."
+  },
+  {
+   "cena": "fracao",
+   "inicio": 209.226,
+   "fala": "Mas ninguém precisa comprar um bitcoin inteiro."
+  },
+  {
+   "cena": "fracao",
+   "inicio": 212.458,
+   "fala": "Cada um se divide em cem milhões de pedacinhos."
+  },
+  {
+   "cena": "fracao",
+   "inicio": 215.392,
+   "fala": "Cada pedacinho se chama satoshi."
+  },
+  {
+   "cena": "fracao",
+   "inicio": 217.938,
+   "fala": "Dá para mandar o preço de um café, ou o de uma casa."
+  },
+  {
+   "cena": "origem",
+   "inicio": 223.917,
+   "fala": "Tudo começou em janeiro de dois mil e nove."
+  },
+  {
+   "cena": "origem",
+   "inicio": 226.676,
+   "fala": "Alguém que assinava Satoshi Nakamoto trancou o primeiro bloco."
+  },
+  {
+   "cena": "origem",
+   "inicio": 230.825,
+   "fala": "E guardou dentro dele a manchete do jornal do dia, sobre o socorro aos bancos."
+  },
+  {
+   "cena": "origem",
+   "inicio": 235.883,
+   "fala": "Até hoje, ninguém sabe ao certo quem foi."
+  },
+  {
+   "cena": "pizza",
+   "inicio": 240.86,
+   "fala": "Em dois mil e dez, um programador pagou dez mil bitcoins por duas pizzas."
+  },
+  {
+   "cena": "pizza",
+   "inicio": 246.269,
+   "fala": "Naquele dia, isso valia cerca de quarenta dólares."
+  },
+  {
+   "cena": "pizza",
+   "inicio": 249.583,
+   "fala": "Foi a primeira compra famosa com esse dinheiro."
+  },
+  {
+   "cena": "energia",
+   "inicio": 255.284,
+   "fala": "Essa segurança tem um custo: muita energia elétrica."
+  },
+  {
+   "cena": "energia",
+   "inicio": 259.024,
+   "fala": "É ela que torna caro demais tentar trapacear."
+  },
+  {
+   "cena": "energia",
+   "inicio": 261.812,
+   "fala": "Parte vem de fontes limpas, parte não, e essa conversa continua aberta."
+  },
+  {
+   "cena": "cuidado",
+   "inicio": 269.105,
+   "fala": "Agora, a parte que pouca gente conta."
+  },
+  {
+   "cena": "cuidado",
+   "inicio": 271.239,
+   "fala": "O preço sobe e desce muito."
+  },
+  {
+   "cena": "cuidado",
+   "inicio": 273.078,
+   "fala": "Pagamento confirmado não volta."
+  },
+  {
+   "cena": "cuidado",
+   "inicio": 275.023,
+   "fala": "E quem perder as doze palavras secretas da carteira pode perder tudo."
+  },
+  {
+   "cena": "cuidado",
+   "inicio": 279.725,
+   "fala": "Não existe gerente para ligar."
+  },
+  {
+   "cena": "final",
+   "inicio": 284.272,
+   "fala": "Seu dinheiro chegou."
+  },
+  {
+   "cena": "final",
+   "inicio": 285.932,
+   "fala": "Sem banco no meio."
+  },
+  {
+   "cena": "final",
+   "inicio": 287.461,
+   "fala": "A Ana só precisou de um celular, e você, de uma chave."
+  },
+  {
+   "cena": "final",
+   "inicio": 291.486,
+   "fala": "Isso é Bitcoin."
+  }
+ ]
+}

@@ -1,0 +1,25 @@
+{
+  "nome": "18-energia",
+  "cena": "cenas/longo.py",
+  "versao": "8a3fb48a",
+  "fps": 24,
+  "resolucao": [
+    854,
+    480
+  ],
+  "amostras": 32,
+  "frames": {
+    "inicio": 1,
+    "fim": 332
+  },
+  "capitulo": {
+    "id": "energia",
+    "frases": [
+      1,
+      91,
+      157
+    ],
+    "fala_ate": 259
+  },
+  "audio": "cenas/audio/longo/18-energia.m4a"
+}

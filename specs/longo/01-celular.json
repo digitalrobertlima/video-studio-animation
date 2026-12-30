@@ -1,0 +1,25 @@
+{
+  "nome": "01-celular",
+  "cena": "cenas/longo.py",
+  "versao": "8a3fb48a",
+  "fps": 24,
+  "resolucao": [
+    854,
+    480
+  ],
+  "amostras": 32,
+  "frames": {
+    "inicio": 1,
+    "fim": 271
+  },
+  "capitulo": {
+    "id": "celular",
+    "frases": [
+      30,
+      68,
+      117
+    ],
+    "fala_ate": 198
+  },
+  "audio": "cenas/audio/longo/01-celular.m4a"
+}

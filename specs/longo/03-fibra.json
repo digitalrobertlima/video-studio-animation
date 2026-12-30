@@ -1,0 +1,26 @@
+{
+  "nome": "03-fibra",
+  "cena": "cenas/longo.py",
+  "versao": "8a3fb48a",
+  "fps": 24,
+  "resolucao": [
+    854,
+    480
+  ],
+  "amostras": 32,
+  "frames": {
+    "inicio": 1,
+    "fim": 355
+  },
+  "capitulo": {
+    "id": "fibra",
+    "frases": [
+      1,
+      120,
+      155,
+      199
+    ],
+    "fala_ate": 263
+  },
+  "audio": "cenas/audio/longo/03-fibra.m4a"
+}

@@ -1,0 +1,25 @@
+{
+  "nome": "07-rede",
+  "cena": "cenas/longo.py",
+  "versao": "8a3fb48a",
+  "fps": 24,
+  "resolucao": [
+    854,
+    480
+  ],
+  "amostras": 32,
+  "frames": {
+    "inicio": 1,
+    "fim": 247
+  },
+  "capitulo": {
+    "id": "rede",
+    "frases": [
+      1,
+      60,
+      136
+    ],
+    "fala_ate": 174
+  },
+  "audio": "cenas/audio/longo/07-rede.m4a"
+}

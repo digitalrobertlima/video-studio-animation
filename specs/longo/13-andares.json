@@ -1,0 +1,25 @@
+{
+  "nome": "13-andares",
+  "cena": "cenas/longo.py",
+  "versao": "8a3fb48a",
+  "fps": 24,
+  "resolucao": [
+    854,
+    480
+  ],
+  "amostras": 32,
+  "frames": {
+    "inicio": 1,
+    "fim": 392
+  },
+  "capitulo": {
+    "id": "andares",
+    "frases": [
+      1,
+      72,
+      219
+    ],
+    "fala_ate": 319
+  },
+  "audio": "cenas/audio/longo/13-andares.m4a"
+}

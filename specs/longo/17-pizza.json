@@ -1,0 +1,25 @@
+{
+  "nome": "17-pizza",
+  "cena": "cenas/longo.py",
+  "versao": "8a3fb48a",
+  "fps": 24,
+  "resolucao": [
+    854,
+    480
+  ],
+  "amostras": 32,
+  "frames": {
+    "inicio": 1,
+    "fim": 346
+  },
+  "capitulo": {
+    "id": "pizza",
+    "frases": [
+      1,
+      130,
+      210
+    ],
+    "fala_ate": 269
+  },
+  "audio": "cenas/audio/longo/17-pizza.m4a"
+}

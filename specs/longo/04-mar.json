@@ -1,0 +1,26 @@
+{
+  "nome": "04-mar",
+  "cena": "cenas/longo.py",
+  "versao": "8a3fb48a",
+  "fps": 24,
+  "resolucao": [
+    854,
+    480
+  ],
+  "amostras": 32,
+  "frames": {
+    "inicio": 1,
+    "fim": 446
+  },
+  "capitulo": {
+    "id": "mar",
+    "frases": [
+      1,
+      98,
+      183,
+      282
+    ],
+    "fala_ate": 374
+  },
+  "audio": "cenas/audio/longo/04-mar.m4a"
+}
