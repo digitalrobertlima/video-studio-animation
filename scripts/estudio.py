@@ -20,6 +20,7 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
+import ajudar
 import painel
 import saude
 
@@ -84,17 +85,19 @@ def travar(trabalho):
             time.sleep(3)
 
 
-def vigiar(trabalho, freio, progresso, fim):
+def vigiar(trabalho, freio, progresso, fim, ordem=None):
     """Segura o render entre dois quadros quando esquenta, quando a bateria está no fim ou quando você pausa."""
     medida, calor, antes, proxima = {}, None, "começo", 0
     while not fim.is_set():
         try:
-            ritmo = saude.ajustes(trabalho)["ritmo"]
+            longe = ordem or {}  # o que o painel de outro computador pediu; a pausa vence se ele sumir
+            ritmo = longe.get("ritmo") or saude.ajustes(trabalho)["ritmo"]
+            pausa_de_longe = longe.get("pausado") and time.time() - longe["quando"] < saude.PAUSA_VALE
             mediu = time.time() >= proxima
             if mediu:
                 medida, proxima = saude.medir(), time.time() + 10
             calor = saude.motivo(medida, ritmo, calor)
-            porque = "pausa" if saude.pausa_valida(trabalho) else calor
+            porque = "pausa" if pausa_de_longe or saude.pausa_valida(trabalho) else calor
             saude.gravar(freio, {"parar": bool(porque), "descanso": saude.RITMOS[ritmo]["descanso"]})
             if mediu or porque != antes:
                 saude.ficar_acordado(porque != "bateria")
@@ -336,8 +339,10 @@ def main():
     trabalho = Path(os.environ.get("ESTUDIO_TRABALHO") or Path.home() / "estudio-video").resolve()
     trabalho.mkdir(parents=True, exist_ok=True)
     trava = travar(trabalho)  # guardada numa variável: a trava vale enquanto o arquivo estiver aberto
-    progresso, fim = Progresso(trabalho), threading.Event()
-    threading.Thread(target=vigiar, args=(trabalho, trabalho / "freio.json", progresso, fim), daemon=True).start()
+    progresso, fim, ordem = Progresso(trabalho), threading.Event(), {}
+    threading.Thread(target=vigiar, args=(trabalho, trabalho / "freio.json", progresso, fim, ordem), daemon=True).start()
+    aviso = threading.Thread(target=ajudar.avisar, args=(trabalho, progresso, ordem, fim), daemon=True)
+    aviso.start()
     try:
         produzir(a, trabalho, progresso)
     except Exception:
@@ -351,6 +356,7 @@ def main():
     finally:
         fim.set()
         trava.close()
+        aviso.join(timeout=6)
     resumir(f"## Vídeo pronto\n\nCena: {a.spec}. Motor: {a.engine}. Baixe o MP4 nos artifacts desta página.\n")
     return 0
 

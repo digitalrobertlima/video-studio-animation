@@ -73,9 +73,21 @@ Nos outros dias, é só abrir `ligar.cmd`, na pasta `estudio`. Ele busca a vers�
 
 **Segurança**
 
-- Só aceita a rede local, e só aparelhos que entraram com o código. Dá para tirar um aparelho na tela Notebook.
+- Só aceita a rede local, e só aparelhos que entraram com o código. Dá para tirar um aparelho na tela PCs.
 - O celular só consegue pedir uma [lista fechada de ações](scripts/painel.py). Não existe campo para comando, e uma cena colada é só dado: não aponta para arquivos nem vira código.
 - A conversa entre celular e computador não é criptografada (`http`). Use só na sua Wi-Fi, nunca numa rede pública, e não abra a porta 8765 no roteador.
+
+### Vários computadores
+
+![Dois computadores ajudando, na tela Agora e na tela PCs](docs/telas/painel-varios-pcs.jpg)
+
+Outros computadores da casa aparecem no mesmo painel, com o que cada um está fazendo, a temperatura e um botão de pausar.
+
+1. No outro computador, instale o estúdio do mesmo jeito (`git clone`, como acima).
+2. Abra `ajudar.cmd`. No Linux, rode `python3 scripts/ajudar.py`.
+3. Digite o endereço e o código que estão na janela do painel.
+
+As tarefas dos outros computadores chegam pelo GitHub, não pelo painel. Daqui eles só recebem "pausar" e o ritmo, e a chave de cada um só serve para contar o que está fazendo. Se o painel sumir, eles seguem trabalhando com o próprio limite de temperatura, e a pausa vence em um minuto. Se o endereço do notebook mudar na rede, rode `ajudar` de novo.
 
 Quando um render começa sem o painel ligado, abre uma versão que só acompanha e pausa. Ela desliga depois de 2 horas sem uso. Para não abrir, defina `ESTUDIO_PAINEL=0`.
 
