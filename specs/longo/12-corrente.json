@@ -1,0 +1,25 @@
+{
+  "nome": "12-corrente",
+  "cena": "cenas/longo.py",
+  "versao": "04eec83f",
+  "fps": 24,
+  "resolucao": [
+    854,
+    480
+  ],
+  "amostras": 32,
+  "frames": {
+    "inicio": 1,
+    "fim": 229
+  },
+  "capitulo": {
+    "id": "corrente",
+    "frases": [
+      1,
+      70,
+      138
+    ],
+    "fala_ate": 156
+  },
+  "audio": "cenas/audio/longo/12-corrente.m4a"
+}

@@ -1,0 +1,27 @@
+{
+  "nome": "02-chave",
+  "cena": "cenas/longo.py",
+  "versao": "04eec83f",
+  "fps": 24,
+  "resolucao": [
+    854,
+    480
+  ],
+  "amostras": 32,
+  "frames": {
+    "inicio": 1,
+    "fim": 443
+  },
+  "capitulo": {
+    "id": "chave",
+    "frases": [
+      1,
+      85,
+      159,
+      281,
+      337
+    ],
+    "fala_ate": 375
+  },
+  "audio": "cenas/audio/longo/02-chave.m4a"
+}

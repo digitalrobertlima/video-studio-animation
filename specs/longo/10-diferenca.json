@@ -1,0 +1,26 @@
+{
+  "nome": "10-diferenca",
+  "cena": "cenas/longo.py",
+  "versao": "04eec83f",
+  "fps": 24,
+  "resolucao": [
+    854,
+    480
+  ],
+  "amostras": 32,
+  "frames": {
+    "inicio": 1,
+    "fim": 393
+  },
+  "capitulo": {
+    "id": "diferenca",
+    "frases": [
+      1,
+      43,
+      131,
+      238
+    ],
+    "fala_ate": 321
+  },
+  "audio": "cenas/audio/longo/10-diferenca.m4a"
+}

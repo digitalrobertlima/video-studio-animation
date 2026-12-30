@@ -36,6 +36,17 @@ def aceso(nome, cor, forca):
     return m
 
 
+def aceso_que_some(nome, cor, forca):
+    """Luz somada ao que está atrás: com força zero fica invisível, e não preta."""
+    m, n, l, s = novo_material(nome)
+    e, t, soma = n.new("ShaderNodeEmission"), n.new("ShaderNodeBsdfTransparent"), n.new("ShaderNodeAddShader")
+    e.inputs[0].default_value, e.inputs[1].default_value = (*cor, 1), forca
+    l.new(e.outputs[0], soma.inputs[0])
+    l.new(t.outputs[0], soma.inputs[1])
+    l.new(soma.outputs[0], s.inputs[0])
+    return m
+
+
 def forca(mat, chaves):
     """Anima o brilho de um material aceso: [(quadro, força)]."""
     e = next(n for n in mat.node_tree.nodes if n.type == "EMISSION").inputs[1]
@@ -234,12 +245,12 @@ def cena_celular(m, cam, q, fala):
     caixa("botao", (0, -0.47, -4.3), (5.2, 0.1, 1.5), cor_botao, 0.045)
     texto("ENVIAR", (0, -0.53, -4.32), 0.72, aceso("letra do botao", (0.02, 0.01, 0), 0.2))
     for k in range(3):  # onda que o toque abre na tela
-        anel = torno("onda", [(0, 0.96), (0, 1.0)], aceso(f"onda {k}", OURO, 4), 64)
+        anel = torno("onda", [(0, 0.96), (0, 1.0)], aceso_que_some(f"onda {k}", OURO, 4), 64)
         anel.rotation_euler = (0, 0, math.pi / 2)
         anel.location = (0, -0.6, -4.3)
         q0 = toque + 4 * k
         mover(anel, "scale", [(a, (0.001,) * 3), (q0, (0.001,) * 3), (q0 + 20, (5.5,) * 3)])
-        forca(anel.data.materials[0], [(a, 0), (q0, 6), (q0 + 20, 0)])
+        forca(anel.data.materials[0], [(a, 0), (q0, 3), (q0 + 20, 0)])
     dedo = vazio()
     perfil = [(-0.82, 0), (-0.8, 0.22), (-0.7, 0.42), (-0.5, 0.62), (-0.2, 0.76), (0.3, 0.83), (1.2, 0.84), (1.8, 0.9), (2.2, 0.93), (2.7, 0.89), (4, 0.92), (8, 1.05)]
     polpa = torno("dedo", perfil, m["pele"], 48)

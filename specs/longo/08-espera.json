@@ -1,0 +1,26 @@
+{
+  "nome": "08-espera",
+  "cena": "cenas/longo.py",
+  "versao": "04eec83f",
+  "fps": 24,
+  "resolucao": [
+    854,
+    480
+  ],
+  "amostras": 32,
+  "frames": {
+    "inicio": 1,
+    "fim": 323
+  },
+  "capitulo": {
+    "id": "espera",
+    "frases": [
+      1,
+      63,
+      156,
+      201
+    ],
+    "fala_ate": 250
+  },
+  "audio": "cenas/audio/longo/08-espera.m4a"
+}

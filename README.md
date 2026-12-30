@@ -156,6 +156,33 @@ As medidas são reais: vidro de 0,125 mm, núcleo de 0,009 mm e, por cima, um fi
 
 Os cortes seguem `cenas/bitcoin-tempos.json`, que sai da narração. Mudou a voz ou o texto, grave de novo, copie o `tempos.json` novo e ajuste `fim` na spec.
 
+## Cinco minutos, um capítulo de cada vez
+
+![A assinatura, o fundo do mar, a entrada do nó, a sala de espera, a ampulheta, a torre de blocos, o prêmio que cai pela metade e os satoshis](docs/longo.jpg)
+
+A versão longa tem 20 capítulos. Cada um é uma spec em [`specs/longo/`](specs/longo) com a sua fala, os seus tempos e o seu áudio, então renderiza sozinho, em qualquer computador:
+
+```
+roteiro -> voz -> capitulos.py -> um render por capítulo -> juntar.py
+```
+
+| Etapa | Comando | Repete sozinha quando |
+| --- | --- | --- |
+| Voz | `narrar.py cenas/longo-roteiro.json som --conferir --modelo PASTA_DA_VOZ` | muda uma frase: só ela é gravada de novo |
+| Som | `trilha.mjs`, `efeitos.py` e `misturar.sh` | muda a voz |
+| Capítulos | `capitulos.py cenas/longo-tempos.json specs/longo SOM_INTEIRO.m4a` | muda o tempo ou o desenho de uma cena |
+| Render | `estudio.py --spec specs/longo/04-mar.json --previa` | muda aquela spec |
+| Montagem | `juntar.py PASTA_DOS_VIDEOS completo.mp4` | fica pronto o último capítulo |
+| Ampliar | `ampliar.py completo.mp4 completo-1080p.mp4` | muda o vídeo de entrada |
+
+O workflow [`runner/capitulos.yml`](runner/capitulos.yml) põe os capítulos numa fila. Com um PC, eles rodam um depois do outro. Com vários, cada PC livre com a etiqueta `blender` pega o próximo. Se um desligar no meio, só o capítulo dele é refeito.
+
+### Renderizar pequeno e ampliar
+
+![À esquerda, o quadro de 480x270 só esticado; à direita, ampliado para 1080p](docs/ampliar.jpg)
+
+`scripts/ampliar.py` usa o [Real-ESRGAN](https://github.com/xinntao/Real-ESRGAN) (BSD de 3 cláusulas). Bordas e textos ficam bem mais nítidos. Letra que já nasceu borrada continua errada, então a versão final parte de 640x360 ou mais. O workflow é o [`runner/ampliar.yml`](runner/ampliar.yml).
+
 ## Narração e trilha
 
 O roteiro fica em [`cenas/bitcoin-roteiro.json`](cenas/bitcoin-roteiro.json). A voz sai primeiro, e as imagens seguem os tempos dela.

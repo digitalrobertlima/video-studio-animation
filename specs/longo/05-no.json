@@ -1,0 +1,25 @@
+{
+  "nome": "05-no",
+  "cena": "cenas/longo.py",
+  "versao": "04eec83f",
+  "fps": 24,
+  "resolucao": [
+    854,
+    480
+  ],
+  "amostras": 32,
+  "frames": {
+    "inicio": 1,
+    "fim": 347
+  },
+  "capitulo": {
+    "id": "no",
+    "frases": [
+      1,
+      97,
+      207
+    ],
+    "fala_ate": 279
+  },
+  "audio": "cenas/audio/longo/05-no.m4a"
+}

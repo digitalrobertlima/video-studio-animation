@@ -1,0 +1,114 @@
+{
+  "titulo": "Você é o bit, versão longa",
+  "voz": "grave",
+  "velocidade": 1.0,
+  "respiro": 0.55,
+  "pausa": 1.0,
+  "cenas": [
+    {
+      "id": "celular",
+      "fala": "Você aperta enviar. [0.6] E o seu dinheiro vira luz. [0.8] Nos próximos cinco minutos, você vai viajar junto com ele.",
+      "depois": 3.06
+    },
+    {
+      "id": "chave",
+      "fala": "Antes de sair, o pagamento precisa da sua assinatura. [0.5] Quem assina é a sua chave, que fica guardada com você. [0.6] A assinatura só vale para este pagamento, e ninguém consegue falsificar. [0.6] A chave não viaja, ela fica com você. [0.6] Só a assinatura segue em frente.",
+      "depois": 2.86
+    },
+    {
+      "id": "fibra",
+      "fala": "Agora você é um bit, dentro de um vidro mais fino que um fio de cabelo. [0.8] A luz acesa é um. [0.6] A luz apagada é zero. [0.7] E você corre a duzentos mil quilômetros por segundo.",
+      "depois": 3.86
+    },
+    {
+      "id": "mar",
+      "fala": "Se a Ana mora do outro lado do oceano, você vai pelo fundo do mar. [0.6] Num cabo quase da grossura de uma mangueira de jardim. [0.6] Por cabos assim passa quase toda a internet entre os continentes. [0.7] Peixes em cima, escuridão em volta, e você, aceso, lá dentro.",
+      "depois": 3.06
+    },
+    {
+      "id": "no",
+      "fala": "Isto é um nó: um computador comum, na casa de alguém. [0.6] Ele confere a assinatura, confere o livro de contas, e passa adiante. [0.6] Qualquer pessoa pode ter um, sem pedir licença a ninguém.",
+      "depois": 2.86
+    },
+    {
+      "id": "duplo",
+      "fala": "E se alguém tentar gastar o mesmo dinheiro duas vezes? [0.6] Uma nota de papel sai da sua mão. Mas no computador, copiar é fácil. [0.6] Por isso o nó olha o livro de contas. [0.6] O primeiro pagamento passa. [0.6] A cópia é barrada na porta.",
+      "depois": 3.06
+    },
+    {
+      "id": "rede",
+      "fala": "Em segundos, milhares de nós já sabem. [0.6] Não existe um computador central para desligar. [0.5] Se um cai, os outros continuam.",
+      "depois": 3.06
+    },
+    {
+      "id": "espera",
+      "fala": "Agora você entra numa sala de espera. [0.6] Milhares de pagamentos aguardam um lugar no próximo bloco. [0.6] Cada um leva uma pequena taxa. [0.5] Quem paga mais costuma embarcar primeiro.",
+      "depois": 3.06
+    },
+    {
+      "id": "minerador",
+      "fala": "O minerador é outra coisa. [0.5] Uma máquina que testa trilhões de números por segundo, [0.5] como quem gira o segredo de um cofre. [0.7] Quase todos os palpites erram. [0.7] Até que um deles acerta.",
+      "depois": 3.66
+    },
+    {
+      "id": "diferenca",
+      "fala": "Então, guarde a diferença. [0.6] O minerador gasta energia para propor o próximo bloco. [0.6] O nó é o fiscal: confere tudo, e recusa o que estiver errado. [0.7] Nem o minerador mais forte do mundo consegue criar moeda falsa.",
+      "depois": 3.06
+    },
+    {
+      "id": "dez",
+      "fala": "No mundo inteiro, alguém acerta a cada dez minutos, em média. [0.6] E se chegarem mais máquinas? O segredo fica mais difícil. [0.6] Se elas forem embora, fica mais fácil. [0.6] A cada duas semanas, mais ou menos, a rede se ajusta sozinha.",
+      "depois": 2.86
+    },
+    {
+      "id": "corrente",
+      "fala": "Quem ganha tranca o bloco, e prende no anterior. [0.6] Se alguém mexer no passado, a corrente quebra. [0.5] E todo mundo vê.",
+      "depois": 3.06
+    },
+    {
+      "id": "andares",
+      "fala": "Cada bloco novo é mais um peso em cima do seu. [0.6] Para mudar o seu pagamento, seria preciso refazer todos eles, mais rápido que o resto do mundo. [0.7] Depois de uns seis blocos, cerca de uma hora, quase ninguém mais duvida.",
+      "depois": 3.06
+    },
+    {
+      "id": "metade",
+      "fala": "Quem tranca um bloco também ganha bitcoins novos. [0.6] No começo, eram cinquenta por bloco. [0.6] A cada quatro anos, mais ou menos, esse prêmio cai pela metade. [0.6] Por isso existe um limite: nunca vão existir mais de vinte e um milhões.",
+      "depois": 3.26
+    },
+    {
+      "id": "fracao",
+      "fala": "Mas ninguém precisa comprar um bitcoin inteiro. [0.6] Cada um se divide em cem milhões de pedacinhos. [0.6] Cada pedacinho se chama satoshi. [0.6] Dá para mandar o preço de um café, ou o de uma casa.",
+      "depois": 3.06
+    },
+    {
+      "id": "origem",
+      "fala": "Tudo começou em janeiro de dois mil e nove. [0.6] Alguém que assinava Satoshi Nakamoto trancou o primeiro bloco. [0.6] E guardou dentro dele a manchete do jornal do dia, sobre o socorro aos bancos. [0.7] Até hoje, ninguém sabe ao certo quem foi.",
+      "depois": 3.06
+    },
+    {
+      "id": "pizza",
+      "fala": "Em dois mil e dez, um programador pagou dez mil bitcoins por duas pizzas. [0.7] Naquele dia, isso valia cerca de quarenta dólares. [0.7] Foi a primeira compra famosa com esse dinheiro.",
+      "depois": 3.26
+    },
+    {
+      "id": "energia",
+      "fala": "Essa segurança tem um custo: muita energia elétrica. [0.6] É ela que torna caro demais tentar trapacear. [0.7] Parte vem de fontes limpas, parte não, e essa conversa continua aberta.",
+      "depois": 3.06
+    },
+    {
+      "id": "cuidado",
+      "fala": "Agora, a parte que pouca gente conta. [0.6] O preço sobe e desce muito. [0.6] Pagamento confirmado não volta. [0.6] E quem perder as doze palavras secretas da carteira pode perder tudo. [0.6] Não existe gerente para ligar.",
+      "depois": 3.26
+    },
+    {
+      "id": "final",
+      "fala": "Seu dinheiro chegou. [0.6] Sem banco no meio. [0.6] A Ana só precisou de um celular, e você, de uma chave. [1.0] Isso é Bitcoin.",
+      "depois": 5.26
+    }
+  ],
+  "pronuncia": {
+    "bit": "bíti",
+    "bits": "bítis",
+    "doze": "dôuze"
+  }
+}

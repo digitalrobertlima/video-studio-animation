@@ -23,6 +23,7 @@ O serviço das vozes da Microsoft não tem licença clara para vídeo comercial;
 """
 import argparse
 import asyncio
+import hashlib
 import json
 import os
 import re
@@ -105,7 +106,7 @@ def ouvinte():
     return nota
 
 
-def supertonic(cenas, voz, ritmo, pasta, modelo, conferir=False):
+def supertonic(cenas, voz, ritmo, pasta, modelo, conferir=False, memoria=None):
     try:
         import sherpa_onnx
         import soundfile
@@ -121,7 +122,11 @@ def supertonic(cenas, voz, ritmo, pasta, modelo, conferir=False):
     motor = sherpa_onnx.OfflineTts(sherpa_onnx.OfflineTtsConfig(model=sherpa_onnx.OfflineTtsModelConfig(
         supertonic=sherpa_onnx.OfflineTtsSupertonicModelConfig(**{k: str(a) for k, a in arquivos.items()}), num_threads=4)))
     nota = ouvinte() if conferir else None
+    prontas = {c["id"]: memoria / (hashlib.sha256(f"{voz}|{ritmo}|{conferir}|{c['fala']}".encode()).hexdigest()[:16] + ".wav") for c in cenas}
+    memoria.mkdir(parents=True, exist_ok=True)
     for c in cenas:
+        if prontas[c["id"]].is_file():  # mudou uma frase? só ela é gravada de novo
+            continue
         melhor = -1
         for passos in (12, 16, 20, 24, 10, 14) if nota else (12,):
             g = sherpa_onnx.GenerationConfig()
@@ -135,9 +140,10 @@ def supertonic(cenas, voz, ritmo, pasta, modelo, conferir=False):
                 tomada.replace(pasta / f"{c['id']}.wav")
             if melhor > 0.97:
                 break
+        (pasta / f"{c['id']}.wav").replace(prontas[c["id"]])
         if nota:
             print(f"{melhor:.2f} {c['texto']} => {entendido}", flush=True)
-    return {c["id"]: pasta / f"{c['id']}.wav" for c in cenas}
+    return prontas
 
 
 def kokoro(cenas, voz, ritmo, pasta, modelo):
@@ -185,7 +191,7 @@ def main():
         elif voz in MICROSOFT:
             audios = microsoft(partes, MICROSOFT[voz], ritmo, Path(t))
         elif voz in SUPERTONIC:
-            audios = supertonic(partes, SUPERTONIC[voz], ritmo, Path(t), a.modelo, a.conferir)
+            audios = supertonic(partes, SUPERTONIC[voz], ritmo, Path(t), a.modelo, a.conferir, saida / "frases")
         else:
             audios = kokoro(partes, KOKORO[voz], ritmo, Path(t), a.modelo)
         # A conta é em amostras, não em segundos arredondados: a sincronia não escorrega.

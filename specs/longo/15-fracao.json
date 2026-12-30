@@ -1,0 +1,26 @@
+{
+  "nome": "15-fracao",
+  "cena": "cenas/longo.py",
+  "versao": "04eec83f",
+  "fps": 24,
+  "resolucao": [
+    854,
+    480
+  ],
+  "amostras": 32,
+  "frames": {
+    "inicio": 1,
+    "fim": 353
+  },
+  "capitulo": {
+    "id": "fracao",
+    "frases": [
+      1,
+      79,
+      149,
+      211
+    ],
+    "fala_ate": 281
+  },
+  "audio": "cenas/audio/longo/15-fracao.m4a"
+}

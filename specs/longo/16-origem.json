@@ -1,0 +1,26 @@
+{
+  "nome": "16-origem",
+  "cena": "cenas/longo.py",
+  "versao": "04eec83f",
+  "fps": 24,
+  "resolucao": [
+    854,
+    480
+  ],
+  "amostras": 32,
+  "frames": {
+    "inicio": 1,
+    "fim": 407
+  },
+  "capitulo": {
+    "id": "origem",
+    "frases": [
+      1,
+      67,
+      167,
+      288
+    ],
+    "fala_ate": 334
+  },
+  "audio": "cenas/audio/longo/16-origem.m4a"
+}
