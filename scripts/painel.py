@@ -32,6 +32,7 @@ from urllib.parse import parse_qs, urlsplit
 import acabados
 import criar
 import postar
+import roteiro
 import saude
 
 PORTA = 8765
@@ -204,7 +205,8 @@ class Estudio:
             try:
                 quadros, fps = d["frames"]["fim"] - d["frames"]["inicio"] + 1, d["fps"]
                 achadas[spec.stem] = {"id": spec.stem, "minha": spec.parent == criar.MEUS, "segundos": round(quadros / fps, 1), "quadros": quadros,
-                                      "fps": fps, "resolucao": d["resolucao"], "som": bool(d.get("audio")), "arquivo": spec}
+                                      "fps": fps, "resolucao": d["resolucao"], "som": bool(d.get("audio") or d.get("filme")), "arquivo": spec,
+                                      **({"filme": True, "titulo": d.get("titulo")} if d.get("filme") else {})}
             except (TypeError, KeyError, ZeroDivisionError):
                 continue
         return achadas
@@ -227,6 +229,50 @@ class Estudio:
         # O vigia do render escreve a cada 10 segundos. Dois minutos sem notícia: a janela fechou ou o computador dormiu.
         p["vivo"] = p.get("estado") in ATIVOS and time.time() - p.get("atualizado", 0) < 120
         return p
+
+    # ---- filme feito com os modelos de cena ----
+    def ler_roteiro(self, d):
+        """Texto comum, resposta de IA ou cenas já mexidas: devolve sempre cenas conferidas e o tempo de cada uma."""
+        cenas = roteiro.conferir(d["cenas"]) if "cenas" in d else roteiro.ler(d.get("texto"))
+        return {"cenas": cenas, "tempos": roteiro.tempos(cenas)}
+
+    def filmar(self, d):
+        cenas, formatos, voz, gravacao = roteiro.conferir(d.get("cenas")), d.get("formatos"), d.get("voz"), d.get("gravacao")
+        if not isinstance(formatos, list) or not 1 <= len(formatos) <= 2 or len(set(map(str, formatos))) != len(formatos) or not all(isinstance(f, str) for f in formatos):
+            raise Recusa("Escolha onde o vídeo vai ser postado.")
+        if voz not in ("computador", "minha", "legenda"):
+            raise Recusa("Escolha a voz da lista.")
+        if voz == "minha" and not (isinstance(gravacao, str) and re.fullmatch(r"[0-9a-f]{8}", gravacao) and (self.pasta / "vozes" / gravacao).is_file()):
+            raise Recusa("Falta enviar a sua gravação.")
+        titulo = roteiro.limpo(d["titulo"])[:60] if isinstance(d.get("titulo"), str) else ""
+        titulo = titulo or cenas[0]["fala"][:60]
+        specs = [{**roteiro.spec(cenas, f, titulo, voz), **({"gravacao": gravacao} if voz == "minha" else {})} for f in formatos]
+        nomes = [criar.guardar(s, titulo + (" deitado" if s["formato"] == "deitado" and len(specs) > 1 else "")) for s in specs]
+        for n in nomes:
+            self.pedir(n, "final")
+        return {"cena": nomes[0]}
+
+    def receber_fala(self, tamanho, ler):
+        """A gravação da pessoa, antes de o filme existir. Fica em estudio-video/vozes, fora do repositório."""
+        pasta, qual = self.pasta / "vozes", secrets.token_hex(4)
+        if not 0 < tamanho <= acabados.MAIOR["voz"]:
+            raise Recusa("Esse arquivo é grande demais.")
+        pasta.mkdir(exist_ok=True)
+        if shutil.disk_usage(pasta).free < tamanho + 2 * 10**9:
+            raise Recusa("Falta espaço no notebook. Libere na tela PCs.")
+        parte = pasta / f"{qual}.parte"
+        try:
+            with open(parte, "wb") as f:
+                while tamanho:
+                    pedaco = ler(min(tamanho, 1 << 20))
+                    if not pedaco:
+                        raise Recusa("O envio parou no meio. Tente de novo.")
+                    f.write(pedaco)
+                    tamanho -= len(pedaco)
+            parte.replace(pasta / qual)
+        finally:
+            parte.unlink(missing_ok=True)
+        return qual
 
     # ---- fila ----
     def pedir(self, cena, qualidade, fps=None, sozinho=False):
@@ -287,7 +333,11 @@ class Estudio:
         origem = self.pasta_do_video(video)
         v = next(x for x in self.videos() if x["id"] == video)
         nome = re.sub(r"^meu-|-\d{4}-\d{6}$", "", v["cena"]).replace("-", " ")
-        return {"id": self.acabados.do_painel(origem / "video.mp4", nome[:1].upper() + nome[1:], v["cena"])}
+        cena = self.cenas().get(v["cena"], {})
+        qual = self.acabados.do_painel(origem / "video.mp4", cena.get("titulo") or nome[:1].upper() + nome[1:], v["cena"])
+        if cena.get("filme"):  # o texto já é conhecido: título e descrição saem dele, sem precisar ouvir
+            self.acabados.preparar_escuta(qual, "\n".join(c["fala"] for c in saude.ler(cena["arquivo"], {"cenas": []})["cenas"]))
+        return {"id": qual}
 
     def ouvir(self, d):
         with self.trava:
@@ -537,6 +587,8 @@ ACOES = {
     "ajustes": (ajustar, True),
     "pedir": (lambda e, d: {"id": e.pedir(d.get("cena"), d.get("qualidade"), d.get("fps"))}, False),
     "fila": (lambda e, d: e.mexer(d.get("id"), d.get("acao")), False),
+    "roteiro": (lambda e, d: e.ler_roteiro(d), False),
+    "filme": (lambda e, d: e.filmar(d), False),
     "criar": (lambda e, d: {"cena": criar.do_formulario(d)}, False),
     "colar": (lambda e, d: {"cena": criar.da_ia(d.get("texto"))}, False),
     "apagar-cena": (lambda e, d: e.apagar_cena(d.get("id")), False),
@@ -570,9 +622,8 @@ class Pagina(BaseHTTPRequestHandler):
         self.send_header("Content-Type", tipo)
         self.send_header("Content-Length", str(len(corpo) if tamanho is None else tamanho))
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
-        for nome, valor in {"Cache_Control": "no-store", **extra}.items():
+        for nome, valor in {"Cache_Control": "no-store", "X_Frame_Options": "DENY", **extra}.items():
             self.send_header(nome.replace("_", "-"), valor)
         self.end_headers()
         self.wfile.write(corpo)
@@ -633,6 +684,18 @@ class Pagina(BaseHTTPRequestHandler):
             if self.daqui:
                 corpo["codigo"] = self.portaria.codigo  # só na tela do próprio computador
             return self.responder(corpo)
+        if caminho == "/modelos.json":
+            return self.responder(roteiro.catalogo())
+        if caminho.startswith(("/mapa/", "/fontes/")):  # a prévia do filme, desenhada pelo próprio celular
+            achado = roteiro.da_pagina(caminho[1:])
+            if not achado:
+                return self.responder(b"", "text/plain", 404)
+            return self.responder(achado[0].read_bytes(), achado[1], Cache_Control="no-cache", X_Frame_Options="SAMEORIGIN",
+                                  Content_Security_Policy="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; frame-ancestors 'self'")
+        m = re.fullmatch(r"/filme/([\w-]+)\.json", caminho, re.A)
+        if m:
+            cena = self.estudio.cenas().get(m[1], {})
+            return self.responder(saude.ler(cena["arquivo"], {})) if cena.get("filme") else self.responder(b"", "text/plain", 404)
         if caminho == "/prompt.txt":
             return self.arquivo(RAIZ / "PROMPT-IA.md", "text/plain; charset=utf-8")
         m = re.fullmatch(r"/acabado/([0-9a-f]{8})/([\w-]+\.(?:mp4|jpg|json))", caminho, re.A)
@@ -651,6 +714,8 @@ class Pagina(BaseHTTPRequestHandler):
                 ("video", "mp4"): lambda: pasta / m[2] / "video.mp4", ("cena", "jpg"): lambda: RAIZ / "docs" / f"{m[2]}.jpg"}.get((m[1], m[4])) if m else None
         if not onde:
             return self.responder(b"", "text/plain", 404)
+        if m[1] == "quadro" and not onde().is_file():  # os quadros dos filmes por modelos são JPEG
+            return self.arquivo(onde().with_suffix(".jpg"), "image/jpeg")
         return self.arquivo(onde(), {"png": "image/png", "jpg": "image/jpeg", "mp4": None}[m[4]])
 
     def arquivo(self, caminho, tipo):
@@ -670,6 +735,8 @@ class Pagina(BaseHTTPRequestHandler):
             partes = urlsplit(self.path)
             dados = {k: v[0] for k, v in parse_qs(partes.query).items()}
             tipo, tamanho = partes.path.removeprefix("/enviar/"), self.headers.get("Content-Length", "")
+            if tipo == "fala":
+                return self.responder({"ok": True, "id": self.estudio.receber_fala(int(tamanho) if tamanho.isdecimal() else 0, self.rfile.read)})
             if tipo == "voz":
                 self.estudio.parado(dados.get("id"))
             qual = self.estudio.acabados.receber(tipo, dados.get("id"), dados.get("nome", ""), int(tamanho) if tamanho.isdecimal() else 0, self.rfile.read)
@@ -749,6 +816,22 @@ def mostrar_codigo(portaria):
     print(f"[painel] código para um aparelho novo: {c[:3]} {c[3:]}", flush=True)
 
 
+def criar_atalho(pasta):
+    """Na primeira vez, põe um ícone na área de trabalho do Windows. Se a pessoa apagar, não volta."""
+    marca = pasta / "atalho-criado.txt"
+    if os.name != "nt" or marca.exists():
+        return
+    try:
+        subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command",
+                        "$a = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Desktop')) 'Estudio de video.lnk'));"
+                        "$a.TargetPath = $env:ALVO; $a.WorkingDirectory = $env:CASA; $a.Save()"],
+                       env={**os.environ, "ALVO": str(RAIZ / "ligar.cmd"), "CASA": str(RAIZ)}, capture_output=True, timeout=30, check=True)
+        marca.write_text("Apague este arquivo para o ícone ser criado de novo.", encoding="utf-8")
+        print("[painel] pus o ícone \"Estudio de video\" na área de trabalho. Da próxima vez, é só abrir por ele.", flush=True)
+    except (OSError, subprocess.SubprocessError):
+        pass
+
+
 def desligar_parado(servidor, estudio):
     while True:
         time.sleep(60)
@@ -808,7 +891,9 @@ def main():
         threading.Thread(target=tarefa, args=dados, daemon=True).start()
     if a.comandar:
         atexit.register(estudio.encerrar)
-        print(f"\n  Painel do estúdio ligado. Deixe esta janela aberta.\n\n  No celular, na mesma rede Wi-Fi: http://{endereco()}:{PORTA}\n", flush=True)
+        print(f"\n  Painel do estúdio ligado. Deixe esta janela aberta.\n\n  Neste computador: http://127.0.0.1:{PORTA}\n  No celular, na mesma rede Wi-Fi: http://{endereco()}:{PORTA}\n\n"
+              "  Para fazer vídeos, só esta janela é necessária. O run.cmd é outra coisa: serve só para pedir vídeos de fora de casa, pelo GitHub.\n", flush=True)
+        criar_atalho(pasta)
         mostrar_codigo(Pagina.portaria)
         if not a.sem_navegador:
             webbrowser.open(f"http://127.0.0.1:{PORTA}")

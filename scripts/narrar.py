@@ -232,7 +232,7 @@ def main():
             audios = no_computador(partes, motor, f"{voz}|{ritmo}", tomadas, saida / "frases", a.conferir)
         # A conta é em amostras, não em segundos arredondados: a sincronia não escorrega.
         silencio = lambda s: bytes(2 * round(s * TAXA))
-        trilha, tempos, frases = bytearray(silencio(ENTRADA)), [], []
+        trilha, tempos, frases = bytearray(silencio(roteiro.get("entrada", ENTRADA))), [], []
         for c in cenas:
             inicio = len(trilha) / 2 / TAXA
             for parte in (x for x in partes if x["cena"] == c["id"]):
@@ -242,7 +242,7 @@ def main():
                 trilha += em_pcm(audios[parte["id"]])
             tempos.append({"id": c["id"], "inicio": round(inicio, 3), "fala_ate": round(len(trilha) / 2 / TAXA, 3)})
             trilha += silencio(c.get("depois", roteiro.get("pausa", 0.7)))
-        trilha += silencio(FINAL)
+        trilha += silencio(roteiro.get("final", FINAL))
     for t, depois in zip(tempos, [*tempos[1:], None]):
         t["fim"] = depois["inicio"] if depois else round(len(trilha) / 2 / TAXA, 3)
     tempos[0]["inicio"] = 0

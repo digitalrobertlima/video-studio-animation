@@ -1,0 +1,31 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Filme por modelos de cena</title>
+<!-- Mostra ou grava um roteiro feito com os modelos de modelos.js. Não usa nada da internet: a biblioteca 3D está em tres/.
+     No painel, a página de fora chama mostrar(). Para gravar, scripts/filmar.py abre com ?gravar=1 e recebe um JPEG por quadro. -->
+<style>@font-face{font-family:A;src:url(../fontes/ArchivoBlack-Regular.ttf)}@font-face{font-family:N;src:url(../fontes/Nunito-Black.ttf)}*{margin:0}html,body{height:100%;background:#050403;overflow:hidden}canvas{display:block;width:100%;height:100%;object-fit:contain}</style>
+<script type="importmap">{"imports":{"three":"./tres/three.module.js","three/addons/":"./tres/addons/"}}</script>
+<script>const Q=new URLSearchParams(location.search),avisar=(m)=>{if(Q.has('gravar'))fetch('erro',{method:'POST',body:String(m)});else{window.falhou=String(m);parent!==window&&parent.postMessage({filme:'erro'},location.origin)}};
+addEventListener('error',(e)=>avisar(e.message||'um arquivo da página não abriu'),true);addEventListener('unhandledrejection',(e)=>avisar(e.reason?.stack||e.reason));</script>
+<script type="module">
+import{camera}from'./estudio.js';import{CENAS,lim}from'./modelos.js';
+await Promise.all([document.fonts.load('40px N'),document.fonts.load('40px A')]);
+let A=null,D=null,g=null,W=0,H=0,R=null,Tm=null,pal=[],feitas=new Map(),fone=1;
+const joga=(C)=>C.traverse((o)=>{if(o.isInstancedMesh)o.dispose();if(o.shadow?.map)o.shadow.map.dispose()});
+function montar(roteiro,tempos,larg,sub){const pe=roteiro.formato!='deitado';W=larg;H=Math.round(larg*(pe?16/9:9/16)/2)*2;const k=[W,H,sub].join();if(A?.k!=k){A?.R.dispose();A=camera({W,H,sub});A.k=k;document.querySelector('canvas')?.remove();document.body.append(A.D);D=A.D;g=D.getContext('2d')}
+ for(const c of feitas.values())joga(c.C);feitas.clear();R=roteiro;Tm=tempos;fone=pe?W/1080:H/1080;pal=[];const mx=pe?[4,22]:[8,44];
+ Tm.frases.forEach((f,i)=>{const w=f.fala.split(/\s+/).filter(Boolean),peso=w.map((x)=>x.replace(/[^\p{L}\d]/gu,'').length+1.6+(/[,.?!:]$/.test(x)?2:0)),tot=peso.reduce((a,b)=>a+b,0);let q=f.inicio,l=[],n=0;w.forEach((x,j)=>{if(f.palavras)q=f.palavras[j];const d=f.palavras?(f.palavras[j+1]??f.ate)-q:(f.ate-f.inicio)*peso[j]/tot;l.push({x,q,ate:q+d});q+=d;n+=x.length+1;const p=w[j+1];if(!p||/[,.?!:]$/.test(x)||l.length>=mx[0]||n+p.length>mx[1]){pal.push(l);l=[];n=0}})})}
+const qual=(t)=>{let i=0;while(i<Tm.frases.length-1&&t>=Tm.frases[i+1].corte)i++;return i},comeco=(i)=>i?Tm.frases[i].corte:0,fim=(i)=>Tm.frases[i+1]?.corte??Tm.fim;
+function cena(i){if(!feitas.has(i)){const c=R.cenas[i];feitas.set(i,CENAS[c.tipo](c.campos));if(feitas.size>3){const k=feitas.keys().next().value;joga(feitas.get(k).C);feitas.delete(k)}}return feitas.get(i)}
+function desenhar(t){const i=qual(t),a=comeco(i),d=fim(i)-a,c=cena(i),em=(q)=>{const e=Math.min(d,Math.max(0,q-a)),k=c.quadro(e,d),s=k.tre??0;return{...k,de:[k.de[0]+s*Math.sin(q*91),k.de[1]+s*Math.sin(q*113+1),k.de[2]],para:[k.para[0]+s*.6*Math.sin(q*77),k.para[1],k.para[2]]}};
+ A.foto(c.C,{...em(t),leve:true,quando:A.k.endsWith(",1")?undefined:(k)=>em(t+k*.021)});
+ const j=pal.findIndex((l,n)=>t>=l[0].q&&t<Math.min(l.at(-1).ate+.3,pal[n+1]?.[0].q??1e9));if(j<0)return;const l=pal[j],q=62*fone;g.save();g.font=q+'px N';g.textAlign='left';g.shadowColor='#000';g.shadowBlur=14*fone;g.shadowOffsetY=3*fone;const tx=l.map((w)=>w.x.replace(/^["(]+|[",.:;)]+$/g,'')),es=g.measureText(' ').width;let L=tx.reduce((s,x)=>s+g.measureText(x).width,es*(tx.length-1)),z=Math.min(1,W*.92/L),x=(W-L*z)/2;const y=R.formato=='deitado'?H*.92:H*.855;g.translate(x,y);g.scale(z,z);x=0;l.forEach((w,n)=>{g.globalAlpha=lim((t-w.q+.08)*9);g.fillStyle=t>=w.q&&t<w.ate+.02?'#ffc34d':'#fff';g.fillText(tx[n],x,0);x+=g.measureText(tx[n]).width+es});g.restore()}
+const sons=()=>Tm.frases.flatMap((_,i)=>{const a=comeco(i),d=fim(i)-a;return[...(i?[[Math.max(0,a-.12),'vai',.12,0]]:[]),...cena(i).sons(d).map(([q,n,v,l=0])=>[+(a+Math.min(q,d-.05)).toFixed(3),n,v,l])]});
+Object.assign(window,{montar,desenhar,sons});
+/* ---- ao vivo, dentro do painel ---- */
+let zero=0,laco=0;window.mostrar=(r,t,larg=540,so=null)=>{montar(r,t,larg,1);zero=performance.now();cancelAnimationFrame(laco);(function v(){const s=(performance.now()-zero)/1000;desenhar(so==null?s%Tm.fim:comeco(so)+s%(fim(so)-comeco(so)));laco=requestAnimationFrame(v)})()};
+window.parar=()=>cancelAnimationFrame(laco);window.agora=()=>Tm?qual(((performance.now()-zero)/1000)%Tm.fim):0;
+/* ---- gravando, para o filmar.py ---- */
+if(Q.has('gravar')){const p=await(await fetch('pedido.json')).json();montar(p.roteiro,p.tempos,p.largura,p.sub);if(p.sons)await fetch('sons',{method:'POST',body:JSON.stringify(sons())});
+ for(const n of p.quadros){desenhar(p.fotos?p.fotos[n-1]:(n-1)/p.fps);const b=await new Promise((r)=>D.toBlob(r,'image/jpeg',.93));const r=await fetch('quadro/'+n,{method:'POST',body:b});if(!r.ok)break}
+ await fetch('fim',{method:'POST'})}
+window.pronto=true;parent!==window&&parent.postMessage({filme:'pronto'},location.origin);
+</script></html>
