@@ -14,13 +14,15 @@ import threading
 import time
 from pathlib import Path
 
+import acabar
 import enviar
 import saude
+import sugerir
 from criar import Recusado
 
 RAIZ = Path(__file__).resolve().parent.parent
 VIDEOS = ("deitado.mp4", "em-pe.mp4", "origem.mp4")
-CAPA = re.compile(r"capa-[12](-em-pe)?\.jpg")
+CAPA = re.compile(r"capa-[12](-em-pe)?\.jpg|sugestao-[12]\.jpg")
 ENVIAR = RAIZ / "scripts" / "enviar.py"
 CONTAS = {0: "ligada", 3: "falta", 4: "venceu", 5: "sem-internet"}
 AMBIENTE = {"PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1"}
@@ -28,12 +30,6 @@ AMBIENTE = {"PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1"}
 
 def estudio_do_video(qual):
     return f"https://studio.youtube.com/video/{qual}/edit"
-
-
-def ficha_pronta(cena):
-    """Título, descrição e tags do episódio, quando o repositório já tem."""
-    d = saude.ler(RAIZ / "cenas" / "episodios" / f"{cena}-youtube.json", {}) if re.fullmatch(r"[\w-]+", cena or "", re.A) else {}
-    return d if isinstance(d, dict) else {}
 
 
 class Postagens:
@@ -71,8 +67,14 @@ class Postagens:
 
     def detalhe(self, qual):
         pasta = self.acabados.pasta(qual)
-        f = saude.ler(pasta / "youtube.json", None) or ficha_pronta(saude.ler(pasta / "ficha.json", {}).get("cena"))
-        return {"titulo": f.get("titulo", ""), "descricao": f.get("descricao", ""), "tags": ", ".join(f.get("tags", [])), "infantil": f.get("infantil")}
+        ficha, d = saude.ler(pasta / "ficha.json", {}), self.acabados.detalhe(qual)
+        texto = " ".join(p["p"] for p in d["palavras"]) or d["roteiro"]
+        i = sugerir.ideias(ficha.get("cena"), ficha.get("nome", ""), texto)
+        f = saude.ler(pasta / "youtube.json", None) or {"titulo": i["titulos"][0], "descricao": i["descricao"], "tags": i["tags"]}  # o que a pessoa já escreveu vale mais
+        return {"titulo": f["titulo"], "descricao": f["descricao"], "tags": ", ".join(f["tags"]), "infantil": f.get("infantil"), "titulos": i["titulos"], "capas": i["capas"], "de": i["de"], "falado": texto[:6000]}
+
+    def fazer_capas(self, d):
+        return {"capas": sugerir.capas(self.acabados.pasta(d.get("id")), d.get("video"), d.get("capas"), d.get("trocar", 0))}
 
     # ---- conta ----
     def conta(self):
@@ -115,7 +117,11 @@ class Postagens:
         ficha["titulo"] = ficha["titulo"].strip()
         saude.gravar(self.acabados.pasta(qual) / "youtube.json", ficha)
         antes = enviar.ler("enviados.json", {}).get(enviar.digital(arquivo))
-        return {"numero": self.numero(qual, video, capa), "tamanho": arquivo.stat().st_size, "tags": ficha["tags"],
+        try:
+            medida = acabar.medida(arquivo)
+        except (SystemExit, OSError):  # sem o tamanho, só não dá para avisar
+            medida = None
+        return {"medida": medida, "numero": self.numero(qual, video, capa), "tamanho": arquivo.stat().st_size, "tags": ficha["tags"],
                 "ja": {"quando": antes["quando"], "link": estudio_do_video(antes["id"])} if antes else None}
 
     def enviar(self, d):
@@ -127,9 +133,11 @@ class Postagens:
             if self.atual:
                 raise Recusado("Já tem um vídeo subindo. Espere ele terminar.")
             comando = [sys.executable, str(ENVIAR), str(self.acabados.pasta(qual) / "youtube.json"), str(achados[0]), "--enviar"]
+            if d.get("de_novo") is True:
+                comando.append("--de-novo")
             if capa:
                 comando += ["--capa", str(achados[1])]
-            post = {"chave": (qual, video), "estado": "enviando", "pct": 0, "capa": capa, "numero": d["numero"], "quando": time.time(), "avisos": []}
+            post = {"chave": (qual, video), "estado": "enviando", "pct": 0, "capa": capa, "numero": d["numero"], "de_novo": d.get("de_novo") is True, "quando": time.time(), "avisos": []}
             self.anotar(qual, video, post)
             self.processo = subprocess.Popen(comando, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                              env={**os.environ, **AMBIENTE}, encoding="utf-8", errors="replace")

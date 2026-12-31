@@ -1,0 +1,22 @@
+{
+  "titulos": [
+    "Seu Bitcoin viaja por um fio de vidro",
+    "Por dentro do cabo da internet"
+  ],
+  "descricao": "Um pagamento em Bitcoin atravessa o mundo como pulsos de luz, dentro de um vidro de 0,125 mm. Luz acesa é um. Luz apagada é zero.\n\nVídeo educativo. Não é recomendação de investimento.",
+  "tags": [
+    "bitcoin",
+    "fibra óptica",
+    "como funciona a internet"
+  ],
+  "capas": [
+    {
+      "texto": "Seu dinheiro",
+      "destaque": "passa aqui"
+    },
+    {
+      "texto": "Isto é",
+      "destaque": "internet"
+    }
+  ]
+}

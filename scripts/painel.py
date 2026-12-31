@@ -547,6 +547,7 @@ ACOES = {
     "acabar": (lambda e, d: e.acabar(d), False),
     "apagar-acabado": (lambda e, d: e.apagar_acabado(d.get("id")), False),
     "youtube-conta": (lambda e, d: e.postagens.conta(), False),
+    "youtube-capas": (lambda e, d: e.postar(d, e.postagens.fazer_capas), False),
     "youtube-conferir": (lambda e, d: e.postar(d, e.postagens.conferir), False),
     "youtube-enviar": (lambda e, d: e.postar(d, e.postagens.enviar), False),
     "youtube-parar": (lambda e, d: e.parar_postagem(d.get("id")), False),
