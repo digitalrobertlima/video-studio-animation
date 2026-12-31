@@ -10,6 +10,11 @@ O Animador constrói por ela e o Diretor confere por ela. São técnicas comuns 
 5. **Cena forte:** uma a cada 15 segundos: multidão, câmera em volta ou transformação grande.
 6. **Sem som:** quem só olha entende a ideia.
 
+7. **Um segundo:** mostre um quadro parado de cada cena a quem não leu o roteiro. Em um segundo, a pessoa diz o que é e para onde olhou primeiro. Se não souber, a cena é bonita e confusa: refaça.
+8. **Cor com função:** a cor de destaque aparece só no que importa naquela hora. Se ela está em tudo, não destaca nada.
+
+Clareza vem antes de efeito. Uma cena que falha no ponto 7 não passa, mesmo com nota alta nos outros.
+
 ## Caixa de ferramentas
 | Técnica | Como usar |
 | --- | --- |

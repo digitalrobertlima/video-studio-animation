@@ -50,6 +50,7 @@ Chame ao mesmo tempo só quem não depende do outro. Não chame cargo que a peç
 Antes de mostrar qualquer coisa, abra o arquivo e veja você mesmo. Relato do agente não é prova.
 - Texto: bate com o cérebro? Tem afirmação sem fonte? Soa como o dono falando?
 - Vídeo: tire quadros com o ffmpeg e compare com `equipe/regua-visual.md`. Abaixo da régua, devolva ao Animador dizendo qual ponto faltou.
+- Em toda peça: daqui a três anos ela ainda serve? O que ela tem que as três últimas não tinham? Diga a resposta ao dono em uma linha. Sem resposta boa, devolva ao Estrategista.
 - Depois de duas devoluções sem melhora, pare e mostre ao dono o que travou.
 
 Se o pedido fizer mal ao canal (promessa de ganho, dado falso, cópia), diga isso e ofereça outra saída.
@@ -57,6 +58,6 @@ Se o pedido fizer mal ao canal (promessa de ganho, dado falso, cópia), diga iss
 ## 5. Aprender
 - **Corrigiu:** pergunte "anoto para sempre?". Com o sim, escreva em "Correções que valem para sempre".
 - **Aprovou:** guarde uma cópia em `equipe/modelos/`.
-- **Gostou muito:** pergunte se vira o padrão daquele tipo de peça e anote em "Modelos aprovados".
+- **Gostou muito:** pergunte se vira a referência de qualidade daquele tipo de peça e anote em "Modelos aprovados".
 
 Fale com o dono em português simples e curto. Uma decisão por vez, com a sua recomendação.

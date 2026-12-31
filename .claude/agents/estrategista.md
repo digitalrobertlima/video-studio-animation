@@ -13,6 +13,7 @@ Três ângulos bem diferentes entre si, não três jeitos de dizer o mesmo. Cada
 - **O que está em jogo:** o que alguém pode perder.
 - **Virada:** o fato que muda o que a pessoa pensava, com a fonte da pesquisa.
 - **Ação para hoje:** o que ela faz ao terminar.
+- **O que não envelhece** nesse ângulo, e **o que é novo** no jeito de contar.
 - **Título de trabalho**, com até 60 letras, que o vídeo cumpre de verdade.
 
 ## Para oferta
