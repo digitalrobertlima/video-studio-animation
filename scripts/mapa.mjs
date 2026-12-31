@@ -1,6 +1,6 @@
 /* Filma uma animação 2D feita em página (mapa/*.html), sem placa de vídeo. A página monta cada quadro com desenhar(t).
-   Uso: node scripts/mapa.mjs mapa/pix.html tempos.json SEGUNDOS saida.mp4 [--som som.m4a] [--fps 30] [--partes 3] [--fotos 1,5.5,20]
-   tempos.json é o que scripts/narrar.py escreve. --fotos grava só esses segundos, em PNG, para conferir antes.
+   Uso: node scripts/mapa.mjs mapa/pix.html tempos.json SEGUNDOS saida.mp4 [--som som.m4a] [--fps 30] [--partes 3] [--fotos 1,5.5,20] [--sub 1]
+   tempos.json é o que scripts/narrar.py escreve. --fotos grava só esses segundos, em PNG, para conferir antes. --sub 1 tira o borrão de movimento: prévia bem mais rápida.
    Precisa do Playwright e do ffmpeg. CHROME aponta para o navegador, se ele não achar sozinho. */
 import { createRequire } from 'node:module';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import { extname, relative, resolve, sep } from 'node:path';
 const { chromium } = createRequire(process.env.PLAYWRIGHT || import.meta.url)('playwright');
 const a = process.argv.slice(2), op = (n, p) => { const i = a.indexOf('--' + n); return i < 0 ? p : a.splice(i, 2)[1]; };
-const som = op('som'), fps = Number(op('fps', 30)), partes = Number(op('partes', 3)), fotos = op('fotos');
+const som = op('som'), fps = Number(op('fps', 30)), partes = Number(op('partes', 3)), fotos = op('fotos'), sub = op('sub');
 const [pagina, tempos, seg, saida] = a;
 if (!saida) { console.error('Uso: node scripts/mapa.mjs PAGINA.html tempos.json SEGUNDOS saida.mp4 [--som som.m4a] [--fps 30] [--partes 3] [--fotos 1,5]'); process.exit(1); }
 const { cenas, frases } = JSON.parse(readFileSync(tempos, 'utf8')), ffmpeg = process.env.FFMPEG || 'ffmpeg';
@@ -27,7 +27,7 @@ async function abrir() {
     const u = decodeURIComponent(new URL(r.request().url()).pathname), [base, resto] = u.includes('opentype.js@') ? [letras, 'opentype.module.js'] : u.startsWith('/three/') ? [tres, u.slice(7)] : [raiz, u.slice(1)], f = resolve(base, resto);
     try { return f.startsWith(base + sep) ? r.fulfill({ body: readFileSync(f), headers: { 'access-control-allow-origin': '*' }, contentType: tipos[extname(f)] || 'application/octet-stream' }) : r.abort(); } catch { return r.fulfill({ status: 404, body: '' }); }
   });
-  await p.goto('http://estudio.local/' + relative(raiz, resolve(pagina)).split(sep).join('/'));
+  await p.goto('http://estudio.local/' + relative(raiz, resolve(pagina)).split(sep).join('/') + (sub ? '?sub=' + Number(sub) : ''));
   await p.waitForFunction(() => window.pronto);
   await p.evaluate(([f, s]) => window.pronto.then(() => preparar(f, s)), [falas, Number(seg)]);
   return p;
