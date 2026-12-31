@@ -153,6 +153,7 @@ Ele para e espera você em quatro pontos: o ângulo, o roteiro, os quadros de pr
 - Os cargos ficam em [`.claude/agents`](.claude/agents), e o Diretor em [`.claude/skills/equipe`](.claude/skills/equipe/SKILL.md). É tudo texto: abra e mude.
 - As [regras](equipe/REGRAS.md) valem para todos, e a [régua visual](equipe/regua-visual.md) ajuda a decidir se uma animação passa, nos dois formatos: em pé de até 60 segundos e deitado de 5 a 10 minutos.
 - O cérebro, os trabalhos e os modelos aprovados ficam só no seu computador.
+- **Não precisa ser o Claude.** Os cargos são texto comum, e o [`AGENTS.md`](AGENTS.md) ensina qualquer programa de IA que leia esse arquivo a trabalhar com eles. Num chat comum, copie o [`equipe/PARA-COLAR.md`](equipe/PARA-COLAR.md) inteiro e escreva o pedido no fim: é a equipe toda num texto só.
 - Animação no navegador não precisa de placa de vídeo. Precisa de [Node 22.19 ou mais novo](https://nodejs.org), ffmpeg e [HyperFrames](https://github.com/heygen-com/hyperframes) (Apache 2.0). Peça ao Técnico para instalar.
 
 ## Criar uma cena com IA
