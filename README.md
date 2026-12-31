@@ -198,6 +198,32 @@ A cena é [`cenas/caderno.py`](cenas/caderno.py) e o texto é [`cenas/episodios/
 
 Para trocar só a voz de um episódio pronto, sem renderizar de novo, use `python scripts/encaixar.py SPEC video.mp4 tempos.json som.m4a saida.mp4`. Ele acelera ou freia cada trecho para casar com a fala nova.
 
+### Acabamento: legenda, vídeo em pé e capas
+
+![O vídeo em pé e as capas nos dois estilos de título: folha, um papel de caderno rasgado com marca-texto, e letreiro, em letras amarelas grandes com relevo vermelho](docs/acabamento.jpg)
+
+Com o vídeo e a voz prontos, dois comandos fazem o resto. Nada é renderizado de novo e nenhum usa placa de vídeo, então qualquer PC parado serve. No episódio 1, de 30 segundos, os dois juntos levaram menos de um minuto.
+
+```
+python scripts/legendas.py cenas/episodios/01-caderno.json voz.wav palavras.json
+python scripts/acabar.py cenas/episodios/01-caderno-acabamento.json video.mp4 palavras.json pronto --tempos tempos.json
+```
+
+1. `legendas.py` ouve a voz e marca quando cada palavra é dita. A escrita vem do roteiro. Onde a fala mudou, ele avisa. Leia os avisos e corrija o `palavras.json` à mão, se precisar.
+2. `acabar.py` grava na pasta `pronto` o vídeo deitado (1920x1080), o vídeo em pé (1080x1920) e cada capa nos dois formatos.
+
+O arquivo de acabamento diz o título, os textos das capas e que parte da cena fica no centro do vídeo em pé. Faça duas ou três capas e escolha a melhor. O vídeo em pé é um recorte do deitado: na hora de criar a cena, deixe o que importa no meio.
+
+O título e as capas têm dois estilos, no campo `estilo`: `folha` (papel de caderno rasgado, em cima na imagem) e `letreiro` (letra de placa, embaixo). O que estiver entre `*asteriscos*` sai grande.
+
+As letras são livres para uso comercial (licença OFL, em `fontes/`): [Nunito](https://github.com/googlefonts/nunito) na legenda, Caveat Brush e Lilita One nos títulos. Não publique a voz nem o `palavras.json` de uma gravação sua neste repositório, que é aberto.
+
+### Envio ao YouTube, sempre como privado
+
+![Terminal com a conferência e o envio, que termina em "enviado como privado"](docs/telas/envio-youtube.jpg)
+
+`python scripts/enviar.py FICHA.json video.mp4 --capa capa.jpg` confere título, descrição e capa. Com `--enviar` no fim, sobe como privado, e você agenda no YouTube Studio. A autorização é feita por você no seu PC e fica fora deste projeto: veja o [passo a passo](docs/youtube.md).
+
 ## Siga o dinheiro: a série de perseguição
 
 ![Dona Cida manda oitocentos reais, a foto do filho cai e mostra o golpista, a parede sobe e a câmera corre atrás da moeda por um corredor de portas](docs/pix.jpg)
