@@ -1,0 +1,14 @@
+{
+  "titulo": "Siga o dinheiro: abertura",
+  "voz": "cadu",
+  "velocidade": 1.0,
+  "respiro": 0.45,
+  "pausa": 0.5,
+  "cenas": [
+    {"id": "saiu", "fala": "Oitocentos reais acabaram de sair da conta da Dona Cida."},
+    {"id": "filho", "fala": "Ela acha que mandou para o filho."},
+    {"id": "nao", "fala": "Não mandou.", "depois": 1.6},
+    {"id": "foge", "fala": "Agora esse dinheiro está fugindo, e cada minuto conta."},
+    {"id": "vem", "fala": "Vem comigo: [0.3] a gente vai entrar no Pix, e correr atrás dele.", "depois": 1.0}
+  ]
+}

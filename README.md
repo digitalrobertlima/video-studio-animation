@@ -198,6 +198,27 @@ A cena é [`cenas/caderno.py`](cenas/caderno.py) e o texto é [`cenas/episodios/
 
 Para trocar só a voz de um episódio pronto, sem renderizar de novo, use `python scripts/encaixar.py SPEC video.mp4 tempos.json som.m4a saida.mp4`. Ele acelera ou freia cada trecho para casar com a fala nova.
 
+## Siga o dinheiro: a série de perseguição
+
+![Dona Cida manda oitocentos reais, a foto do filho cai e mostra o golpista, a parede sobe e a câmera corre atrás da moeda por um corredor de portas](docs/pix.jpg)
+
+Em cada vídeo, a câmera persegue uma coisa por dentro do sistema. O primeiro conta um golpe do Pix. A abertura tem 20 segundos, e o fim da cozinha até o meio do corredor é uma tomada só, sem corte. O roteiro da série segue cinco partes: alguém pode perder algo, uma pergunta só, a perseguição, a virada com fonte e o que fazer hoje.
+
+| Arquivo | O que é |
+| --- | --- |
+| [`cenas/pix.py`](cenas/pix.py) | A cena: cozinha, golpista, corredor, moeda e nome da série |
+| [`specs/pix/01-abertura.json`](specs/pix/01-abertura.json) | A spec. `marcas` diz em que quadro cada fala começa; ao trocar a voz, acerte os números e a cena acompanha |
+| [`cenas/episodios/02-pix-abertura.json`](cenas/episodios/02-pix-abertura.json) | O texto da narração |
+| [`scripts/efeitos_pix.py`](scripts/efeitos_pix.py) | Efeitos sonoros e a entrada da música: abafada na cozinha, em silêncio quando a foto cai, inteira na corrida |
+
+```
+python scripts/estudio.py --spec specs/pix/01-abertura.json --previa
+python scripts/efeitos_pix.py specs/pix/01-abertura.json som/efeitos.wav som/trilha.wav som/trilha-pronta.wav
+bash scripts/misturar.sh som/voz.wav som/trilha-pronta.wav som/final.m4a som/efeitos.wav
+```
+
+A spec vem sem áudio, como nos episódios curtos. A prévia da imagem acima foi feita com uma voz provisória de computador.
+
 ## Narração e trilha
 
 O roteiro fica em [`cenas/bitcoin-roteiro.json`](cenas/bitcoin-roteiro.json). A voz sai primeiro, e as imagens seguem os tempos dela.
