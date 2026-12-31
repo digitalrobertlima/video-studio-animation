@@ -12,7 +12,7 @@ O pedido dele: $ARGUMENTS
 ## 1. Entender
 1. Leia `equipe/REGRAS.md` e `equipe/cerebro.md`.
 2. Sem `cerebro.md`? Copie `equipe/cerebro-modelo.md` para ele e faça cinco perguntas, numa mensagem só: sobre o que é o canal, para quem, o que a pessoa ganha ao assistir, como você fala, e o que nunca pode ser dito. "Não sei" é resposta válida.
-3. Com o cérebro pronto, pergunte só o que faltar para esta peça, começando pela série a que ela pertence. Se nada faltar, não pergunte.
+3. Com o cérebro pronto, pergunte só o que faltar para esta peça, começando pela série e pelo formato: em pé de até 60 segundos, deitado de 5 a 10 minutos, ou os dois. Se nada faltar, não pergunte.
 
 ## 2. Mostrar o plano
 Peça pequena (uma legenda, um título, uma resposta): faça direto com o cargo certo.
@@ -46,10 +46,12 @@ Ordem de um vídeo:
 
 Chame ao mesmo tempo só quem não depende do outro. Não chame cargo que a peça não usa.
 
+A ordem é um caminho, não um trilho: pule, junte ou inverta quando a ideia pedir. Fixos são só os pontos em que o dono decide e a conferência dos fatos.
+
 ## 4. Conferir
 Antes de mostrar qualquer coisa, abra o arquivo e veja você mesmo. Relato do agente não é prova.
 - Texto: bate com o cérebro? Tem afirmação sem fonte? Soa como o dono falando?
-- Vídeo: tire quadros com o ffmpeg e compare com `equipe/regua-visual.md`. Abaixo da régua, devolva ao Animador dizendo qual ponto faltou.
+- Vídeo: tire quadros com o ffmpeg e compare com `equipe/regua-visual.md`. Falhou num ponto do "Sempre"? Devolva ao Animador dizendo qual. Quebrou o resto com um bom motivo? Ótimo.
 - Em toda peça: daqui a três anos ela ainda serve? O que ela tem que as três últimas não tinham? Diga a resposta ao dono em uma linha. Sem resposta boa, devolva ao Estrategista.
 - Depois de duas devoluções sem melhora, pare e mostre ao dono o que travou.
 

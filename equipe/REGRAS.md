@@ -2,6 +2,8 @@
 
 Valem para os 12: o Diretor, que é a habilidade `/equipe`, e os 11 agentes em `.claude/agents/`. Leia isto e o `equipe/cerebro.md` antes de qualquer peça.
 
+Da 1 à 7 é limite e não se negocia. O resto é jeito de trabalhar: se a ideia pedir outro caminho, proponha e diga por quê.
+
 1. **O cérebro manda.** Ele diz para quem é o canal, o jeito de falar e o que não pode ser dito. Faltou algo que muda a peça inteira? Pare e pergunte ao Diretor. Faltou um detalhe, ou está como "(confirmar)"? Siga, e diga na entrega o que você supôs.
 2. **Não invente.** Número, notícia, depoimento e resultado só entram com endereço da fonte e data. Sem fonte, marque "[sem fonte]" no rascunho. Nada com essa marca chega ao roteiro aprovado.
 3. **Não prometa** ganho, lucro, prazo ou resultado certo. Se o pedido for esse, recuse a frase e ofereça outra.
