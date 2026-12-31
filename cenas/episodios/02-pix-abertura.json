@@ -2,13 +2,18 @@
   "titulo": "Siga o dinheiro: abertura",
   "voz": "cadu",
   "velocidade": 1.0,
-  "respiro": 0.45,
-  "pausa": 0.5,
+  "respiro": 0.4,
+  "pausa": 0.45,
   "cenas": [
-    {"id": "saiu", "fala": "Oitocentos reais acabaram de sair da conta da Dona Cida."},
-    {"id": "filho", "fala": "Ela acha que mandou para o filho."},
-    {"id": "nao", "fala": "Não mandou.", "depois": 1.6},
-    {"id": "foge", "fala": "Agora esse dinheiro está fugindo, e cada minuto conta."},
-    {"id": "vem", "fala": "Vem comigo: [0.3] a gente vai entrar no Pix, e correr atrás dele.", "depois": 1.0}
+    {"id": "cafe", "fala": "Sete da manhã. A Dona Cida está passando o café, e chega uma mensagem do filho."},
+    {"id": "pede", "fala": "Mãe, troquei de número. Preciso pagar uma conta agora. Me manda oitocentos?", "depois": 0.4},
+    {"id": "estranha", "fala": "Ela estranha."},
+    {"id": "filho", "fala": "Mas filho é filho."},
+    {"id": "manda", "fala": "E ela manda.", "depois": 0.8},
+    {"id": "porta", "fala": "Só que aí, a porta abre.", "depois": 0.5},
+    {"id": "entra", "fala": "Quem entra é o filho, com o pão na mão. Bom dia, mãe!", "depois": 1.8},
+    {"id": "quem", "fala": "Então, quem ficou com o dinheiro? Esse homem aqui."},
+    {"id": "passa", "fala": "E ele já está passando adiante, de conta em conta.", "depois": 0.4},
+    {"id": "corrida", "fala": "Dá para pegar de volta? Dá. Se ela for mais rápida do que ele.", "depois": 1.6}
   ]
 }
