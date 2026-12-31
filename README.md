@@ -198,6 +198,24 @@ A cena é [`cenas/caderno.py`](cenas/caderno.py) e o texto é [`cenas/episodios/
 
 Para trocar só a voz de um episódio pronto, sem renderizar de novo, use `python scripts/encaixar.py SPEC video.mp4 tempos.json som.m4a saida.mp4`. Ele acelera ou freia cada trecho para casar com a fala nova.
 
+### Acabamento: legenda, vídeo em pé e capas
+
+![Quatro resultados do mesmo vídeo: deitado com a legenda acendendo na palavra folha, a capa "Quem prova?", a versão em pé com a chamada no alto e a legenda embaixo, e a capa em pé "Alguém mentiu"](docs/acabamento.jpg)
+
+Com o vídeo e a voz prontos, dois comandos fazem o resto. Nada é renderizado de novo e nenhum usa placa de vídeo, então qualquer PC parado serve. No episódio 1, de 30 segundos, os dois juntos levaram menos de um minuto.
+
+```
+python scripts/legendas.py cenas/episodios/01-caderno.json voz.wav palavras.json
+python scripts/acabar.py cenas/episodios/01-caderno-acabamento.json video.mp4 palavras.json pronto --tempos tempos.json
+```
+
+1. `legendas.py` ouve a voz e marca quando cada palavra é dita. A escrita vem do roteiro. Onde a fala mudou, ele avisa. Leia os avisos e corrija o `palavras.json` à mão, se precisar.
+2. `acabar.py` grava na pasta `pronto` o vídeo deitado (1920x1080), o vídeo em pé (1080x1920) e cada capa nos dois formatos.
+
+O arquivo de acabamento diz a chamada, os textos das capas e que parte da cena fica no centro do vídeo em pé. Faça duas ou três capas e escolha a melhor. O vídeo em pé é um recorte do deitado: na hora de criar a cena, deixe o que importa no meio.
+
+A letra é a [Nunito](https://github.com/googlefonts/nunito), de uso livre ([licença OFL](fontes/OFL.txt)). Não publique a voz nem o `palavras.json` de uma gravação sua neste repositório, que é aberto.
+
 ## Narração e trilha
 
 O roteiro fica em [`cenas/bitcoin-roteiro.json`](cenas/bitcoin-roteiro.json). A voz sai primeiro, e as imagens seguem os tempos dela.
