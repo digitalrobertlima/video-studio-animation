@@ -9,7 +9,7 @@
     {"id": "quem", "fala": "Mas, se o filho dela estava ali. Quem estava por trás daquela mensagem?", "depois": 0.5},
     {"id": "foge", "fala": "Um golpista. E ele já passava o dinheiro adiante. De uma conta para outra. E para mais outra."},
     {"id": "volta", "fala": "É por isso que quase nada volta. De cada cem moedas que vão embora, olha quantas voltam.", "depois": 4.2},
-    {"id": "alarme", "fala": "Então, corre. Abre o aplicativo do banco, acha esse Pix e contesta. O alarme vai atrás do dinheiro, de conta em conta.", "depois": 0.5},
-    {"id": "pergunta", "fala": "E combina com a sua família uma pergunta que só vocês sabem responder.", "depois": 3.2}
+    {"id": "alarme", "fala": "Então, corre. Abre o aplicativo do banco, acha esse Pix e contesta. Se ainda sobrou dinheiro em alguma dessas contas, ele pode ficar bloqueado enquanto os bancos analisam.", "depois": 0.9},
+    {"id": "pergunta", "fala": "E combina com a sua família uma pergunta que só vocês sabem responder.", "depois": 2.9}
   ]
 }
