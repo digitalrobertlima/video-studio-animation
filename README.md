@@ -274,24 +274,29 @@ As letras são livres para uso comercial (licença OFL, em `fontes/`): [Nunito](
 
 ## Siga o dinheiro: a série de perseguição
 
-![Dona Cida manda oitocentos reais, a foto do filho cai e mostra o golpista, a parede sobe e a câmera corre atrás da moeda por um corredor de portas](docs/pix.jpg)
+![Doze quadros do primeiro vídeo: a mensagem no celular, os oitocentos reais, o susto, o filho na porta, o golpista, as contas e o dinheiro bloqueado](docs/pix-nove-cenas.jpg)
 
-Em cada vídeo, a câmera persegue uma coisa por dentro do sistema. O primeiro conta um golpe do Pix. A abertura tem 20 segundos, e o fim da cozinha até o meio do corredor é uma tomada só, sem corte. O roteiro da série segue cinco partes: alguém pode perder algo, uma pergunta só, a perseguição, a virada com fonte e o que fazer hoje.
+Em cada vídeo, a câmera persegue uma coisa por dentro do sistema. O primeiro conta um golpe do Pix em 60 segundos. A animação é uma página em 3D, filmada pelo navegador: não precisa do Blender nem de placa de vídeo. O jeito de desenhar está na [direção de arte](equipe/direcao-de-arte.md).
 
 | Arquivo | O que é |
 | --- | --- |
-| [`cenas/pix.py`](cenas/pix.py) | A cena: cozinha, golpista, corredor, moeda e nome da série |
-| [`specs/pix/01-abertura.json`](specs/pix/01-abertura.json) | A spec. `marcas` diz em que quadro cada fala começa; ao trocar a voz, acerte os números e a cena acompanha |
-| [`cenas/episodios/02-pix-abertura.json`](cenas/episodios/02-pix-abertura.json) | O texto da narração |
-| [`scripts/efeitos_pix.py`](scripts/efeitos_pix.py) | Efeitos sonoros e a entrada da música: abafada na cozinha, em silêncio quando a foto cai, inteira na corrida |
+| [`mapa/pix-60.html`](mapa/pix-60.html) | O vídeo. As cenas seguem o começo de cada frase; ao trocar a voz, elas acompanham |
+| [`mapa/estudio.js`](mapa/estudio.js) | Peças para os próximos vídeos: personagens, celular, cofre, moeda, luz e câmera |
+| [`mapa/pix-gancho.html`](mapa/pix-gancho.html) | O gancho de 15 segundos que definiu o estilo |
+| [`cenas/episodios/02-pix-60s.json`](cenas/episodios/02-pix-60s.json) | O texto da narração |
+| [`scripts/mapa.mjs`](scripts/mapa.mjs) | Filma a página. `--partes` divide o trabalho; deixe um núcleo do processador livre |
+| [`scripts/gravacao.py`](scripts/gravacao.py) | Monta a voz a partir de uma gravação de verdade e marca o tempo de cada palavra |
+| [`scripts/sons.py`](scripts/sons.py) | Efeitos sonoros e volume da música, a partir de uma lista de momentos |
 
 ```
-python scripts/estudio.py --spec specs/pix/01-abertura.json --previa
-python scripts/efeitos_pix.py specs/pix/01-abertura.json som/efeitos.wav som/trilha.wav som/trilha-pronta.wav
+npm install three opentype.js playwright
+python scripts/narrar.py cenas/episodios/02-pix-60s.json som
+python scripts/sons.py mapa/pix-60-sons.json 60 som/efeitos.wav som/trilha.wav som/trilha-pronta.wav
 bash scripts/misturar.sh som/voz.wav som/trilha-pronta.wav som/final.m4a som/efeitos.wav
+node scripts/mapa.mjs mapa/pix-60.html som/tempos.json 60 pix.mp4 --som som/final.m4a --fps 24 --sub 4 --partes 3
 ```
 
-A spec vem sem áudio, como nos episódios curtos. A prévia da imagem acima foi feita com uma voz provisória de computador.
+Medido num computador de 4 núcleos, sem placa de vídeo: 1.440 quadros em 15 minutos. A gravação da voz fica fora do repositório.
 
 ## Narração e trilha
 

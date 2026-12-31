@@ -1,5 +1,5 @@
 /* Filma uma animação 2D feita em página (mapa/*.html), sem placa de vídeo. A página monta cada quadro com desenhar(t).
-   Uso: node scripts/mapa.mjs mapa/pix.html tempos.json SEGUNDOS saida.mp4 [--som som.m4a] [--fps 30] [--partes 3] [--fotos 1,5.5,20] [--sub 1]
+   Uso: node scripts/mapa.mjs mapa/pix-60.html tempos.json SEGUNDOS saida.mp4 [--som som.m4a] [--fps 30] [--partes 3] [--fotos 1,5.5,20] [--sub 1]
    tempos.json é o que scripts/narrar.py escreve. --fotos grava só esses segundos, em PNG, para conferir antes. --sub 1 tira o borrão de movimento: prévia bem mais rápida.
    Precisa do Playwright e do ffmpeg. CHROME aponta para o navegador, se ele não achar sozinho. */
 import { createRequire } from 'node:module';

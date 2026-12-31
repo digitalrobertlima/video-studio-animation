@@ -1,6 +1,6 @@
 """Efeitos e música de uma animação, a partir de uma lista de momentos. Precisa de numpy. Nenhum som é baixado.
 
-Uso: python scripts/sons.py mapa/pix-sons.json SEGUNDOS efeitos.wav [TRILHA.wav TRILHA-PRONTA.wav]
+Uso: python scripts/sons.py mapa/pix-60-sons.json SEGUNDOS efeitos.wav [TRILHA.wav TRILHA-PRONTA.wav]
 "sons": [[segundo, nome, volume, lado]], com lado de -1 (esquerda) a 1. "musica": [[segundo, volume, corte em Hz]].
 """
 import json

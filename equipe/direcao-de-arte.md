@@ -1,7 +1,5 @@
 # Direção de arte da série Siga o dinheiro
 
-Proposta, à espera do ok do Robert.
-
 ## Só isto é fixo
 
 1. **Entende em um segundo.** Um quadro parado se explica, com um foco só.
@@ -19,12 +17,11 @@ A mesma história rende um vídeo em pé, de até 60 segundos, e um deitado, de 
 
 | Tipo de cena | Medido na nuvem, por quadro |
 | --- | --- |
-| Forte: 3D com borrão (`mapa/pix-gancho.html`) | 4,8 s |
-| Média: a mesma página com `--sub 1`, sem borrão | 1,2 s |
-| Leve: cartão, mapa, texto (`mapa/pix.html`) | 0,04 s |
+| Forte: 3D com borrão (`mapa/pix-60.html`, `--sub 4 --partes 3`) | 0,6 s |
+| Leve: cartão, mapa, texto | 0,04 s |
 
 ## O primeiro vídeo
 
-Página `mapa/pix-60.html`, com as peças de `mapa/estudio.js` (personagens, cofres, moedas, luz e câmera com foco). O roteiro é `cenas/episodios/02-pix-60s.json`. O número na tela bate com o dado: 8 moedas de R$ 100, 100 moedas de R$ 1 que vão e 13 que voltam.
+Página `mapa/pix-60.html`, com as peças de `mapa/estudio.js` (personagens, cofres, moedas, luz e câmera com foco). O roteiro é `cenas/episodios/02-pix-60s.json`. O número na tela bate com o dado: 8 moedas de R$ 100, 100 moedas de R$ 1 que vão e 13 que voltam. A mensagem aparece dentro da tela do celular, nunca num balão solto. Cada passo mostrado foi conferido na regra: o banco bloqueia o dinheiro que sobrou, não a conta.
 
 ![As cenas do vídeo do golpe do Pix](../docs/pix-nove-cenas.jpg)
