@@ -29,7 +29,22 @@ import webbrowser
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parent.parent
-PASTA = Path(os.environ.get("ESTUDIO_YOUTUBE") or Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".config") / "estudio-youtube")
+
+
+def achar_pasta():
+    """O Python da Microsoft Store guarda os arquivos num canto só dele. O painel usa outro Python, então procura lá também."""
+    if os.environ.get("ESTUDIO_YOUTUBE"):
+        return Path(os.environ["ESTUDIO_YOUTUBE"])
+    local = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".config")
+    pasta = local / "estudio-youtube"
+    if not (pasta / "autorizacao.json").is_file():
+        for outra in local.glob("Packages/PythonSoftwareFoundation.Python.*/LocalCache/Local/estudio-youtube"):
+            if (outra / "autorizacao.json").is_file():
+                return outra
+    return pasta
+
+
+PASTA = achar_pasta()
 ENTRAR = "https://accounts.google.com/o/oauth2/v2/auth"
 TOKEN = "https://oauth2.googleapis.com/token"
 SAIR = "https://oauth2.googleapis.com/revoke"
@@ -185,6 +200,29 @@ def sair():
     print("[youtube] autorização desfeita no Google e apagada deste PC. A lista do que já foi enviado continua.")
 
 
+def conta():
+    """Diz se a autorização deste PC ainda vale, sem mostrar nada dela. O código de saída serve para o painel."""
+    a = ler("autorizacao.json")
+    if not a:
+        print("[youtube] falta autorizar este PC (docs/youtube.md)")
+        return 3
+    try:
+        codigo, d = formulario(TOKEN, **a, grant_type="refresh_token")
+    except CAIU:
+        codigo, d = 599, {}
+    if codigo == 200:
+        print("[youtube] conta ligada")
+        return 0
+    if d.get("error") == "invalid_grant":
+        print("[youtube] a autorização venceu ou foi retirada. Rode --entrar de novo.")
+        return 4
+    if codigo >= 500:
+        print("[youtube] o Google não respondeu. Tente daqui a pouco.")
+        return 5
+    print(f"[youtube] o Google recusou o acesso ({d.get('error', codigo)})")
+    return 1
+
+
 class Acesso:
     """O passe curto (1 hora). Fica só na memória e é trocado quando vence."""
     def __init__(self):
@@ -323,7 +361,7 @@ def enviar(pedido, video, marca, capa):
         endereco = abrir_envio(acesso, pedido, tamanho)
         guardar("pendentes.json", {**pendentes, chave: endereco})
         pronto = mandar(acesso, endereco, video, tamanho) or parar("o endereço do envio venceu. Rode o mesmo comando de novo.")
-    guardar("enviados.json", {**ler("enviados.json", {}), marca: {"id": pronto["id"], "titulo": pedido["snippet"]["title"], "arquivo": video.name, "quando": time.strftime("%Y-%m-%d %H:%M")}})
+    guardar("enviados.json", {**ler("enviados.json", {}), marca: {"id": pronto["id"], "titulo": pedido["snippet"]["title"], "arquivo": video.name, "canal": pronto.get("snippet", {}).get("channelTitle"), "quando": time.strftime("%Y-%m-%d %H:%M")}})
     guardar("pendentes.json", {k: v for k, v in ler("pendentes.json", {}).items() if not k.startswith(marca)})
     endereco = f"https://studio.youtube.com/video/{pronto['id']}/edit"
     if pronto.get("status", {}).get("privacyStatus") != "private":
@@ -350,11 +388,14 @@ def main():
     p.add_argument("--enviar", action="store_true")
     p.add_argument("--entrar", metavar="ARQUIVO.json")
     p.add_argument("--sair", action="store_true")
+    p.add_argument("--conta", action="store_true", help="diz se este PC está autorizado")
     a = p.parse_args()
     if a.entrar:
         return entrar(a.entrar)
     if a.sair:
         return sair()
+    if a.conta:
+        sys.exit(conta())
     if not a.ficha or not a.video:
         p.error("faltou a ficha ou o vídeo")
     for f in filter(None, (a.ficha, a.video, a.capa)):

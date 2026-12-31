@@ -24,7 +24,15 @@ A autorização fica em `%LOCALAPPDATA%\estudio-youtube`, fora deste projeto, qu
 
 Se o canal for uma conta de marca, com vários administradores, o modo pessoal pode não aceitar. Isso ainda não foi testado.
 
-## Para cada vídeo
+Para ver se deu certo, rode `python scripts/enviar.py --conta`. Ele responde "conta ligada" e não envia nada.
+
+## Para cada vídeo, pelo celular
+
+No painel, abra **Vídeos**, escolha um vídeo e toque em **Postar no YouTube**. É o mesmo envio, sem digitar comando.
+
+![As telas do envio pelo painel](telas/painel-youtube.jpg)
+
+## Para cada vídeo, pelo terminal
 
 1. Escreva a ficha. O [exemplo do episódio 1](../cenas/episodios/01-caderno-youtube.json) tem todos os campos. `infantil` é obrigatório: diz ao YouTube se o vídeo é feito para crianças.
 2. Confira, sem enviar:

@@ -92,6 +92,18 @@ Saem o vídeo deitado, o vídeo em pé e as capas, prontos para baixar. Este tra
 
 Na primeira vez, o computador baixa o reconhecedor de fala (perto de 1 GB em disco, com o modelo). Ele fica em `estudio-video/ouvido`, e apagar essa pasta desfaz a instalação. A voz é ouvida no próprio computador. O vídeo, a voz e as palavras ficam em `estudio-video/acabados`, fora do repositório.
 
+### Postar no YouTube pelo celular
+
+![Escolher o vídeo, escrever os textos, conferir tudo, acompanhar o envio e abrir no YouTube Studio](docs/telas/painel-youtube.jpg)
+
+_Simulação com um YouTube de mentira._
+
+Em **Vídeos**, abra um vídeo e toque em **Postar no YouTube**. O painel vê se a conta está ligada, pergunta o vídeo, os textos, se é feito para crianças e a capa, e mostra tudo junto antes de enviar. Só o toque em **Enviar para o YouTube** manda alguma coisa.
+
+O vídeo sobe **sempre como privado**. Quem publica ou agenda é você, no YouTube Studio, e o painel dá o link. O envio não usa a placa de vídeo, então não interrompe os renders. Se a internet cair ou a janela fechar, toque em **Continuar o envio**.
+
+A conta é ligada uma vez só, no computador: [passo a passo](docs/youtube.md). O celular nunca recebe a autorização.
+
 ### Vários computadores
 
 ![Dois computadores ajudando, na tela Agora e na tela PCs](docs/telas/painel-varios-pcs.jpg)
@@ -237,7 +249,7 @@ As letras são livres para uso comercial (licença OFL, em `fontes/`): [Nunito](
 
 ![Terminal com a conferência e o envio, que termina em "enviado como privado"](docs/telas/envio-youtube.jpg)
 
-`python scripts/enviar.py FICHA.json video.mp4 --capa capa.jpg` confere título, descrição e capa. Com `--enviar` no fim, sobe como privado, e você agenda no YouTube Studio. A autorização é feita por você no seu PC e fica fora deste projeto: veja o [passo a passo](docs/youtube.md).
+`python scripts/enviar.py FICHA.json video.mp4 --capa capa.jpg` confere título, descrição e capa. Dá para fazer tudo isso [pelo celular](#postar-no-youtube-pelo-celular). Com `--enviar` no fim, sobe como privado, e você agenda no YouTube Studio. A autorização é feita por você no seu PC e fica fora deste projeto: veja o [passo a passo](docs/youtube.md).
 
 ## Narração e trilha
 

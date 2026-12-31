@@ -309,11 +309,36 @@ async function abrirAcabado(id, passo) {
     if (!r.ok) throw new Error();
     const d = await r.json(), velho = d.acabamento || {}, partes = (t) => { const m = /^(.*?)\s*\*(.*)\*$/.exec(t || ''); return m ? { texto: m[1], destaque: m[2] } : { texto: t || '', destaque: '' }; };
     const chave = (n) => Object.keys(LADO)[n < 0.4 ? 0 : n > 0.6 ? 2 : 1];
-    A = { ...d, passo: passo || { comeco: 'texto', conferir: 'palavras', titulo: 'titulo', pronto: 'pronto' }[d.estado] || 'texto', textos: d.palavras.map((p) => p.p), titulo: partes(velho.chamada),
+    A = { ...d, yt: { video: null, ...d.youtube, capa: undefined }, passo: passo || { comeco: 'texto', conferir: 'palavras', titulo: 'titulo', pronto: 'pronto' }[d.estado] || 'texto', textos: d.palavras.map((p) => p.p), titulo: partes(velho.chamada),
       estilo: velho.estilo, foco: velho.foco ? chave(velho.foco[0][1]) : null, capas: (velho.capas || []).map((c) => ({ ...partes(c.texto), quando: c.quando, lado: chave(c.lado) })) };
     tela = 'videos'; aberto = null; desenhar(true); scrollTo(0, 0);
   } catch { recado('Não consegui abrir agora. Tente de novo.'); }
 }
+// ---- postar no YouTube ----
+const CONTA = {
+  falta: ['Falta ligar a conta do canal', 'É feito uma vez só, no próprio notebook. O passo 4 do guia é o que guarda a autorização.'],
+  venceu: ['A autorização venceu', 'O Google pede para autorizar de novo. No notebook, repita o passo 4 do guia.'],
+  'sem-internet': ['O Google não respondeu', 'Confira a internet do notebook e tente de novo.'],
+  erro: ['O Google recusou o acesso', 'O motivo está aqui embaixo.'],
+};
+const VIDEO_YT = { 'em-pe.mp4': ['Em pé', 'Até 3 minutos, o YouTube trata como Short'], 'deitado.mp4': ['Deitado', 'Vídeo comum, com legenda'], 'origem.mp4': ['O original', 'Do jeito que chegou, sem legenda nem título'] };
+const postDe = (a) => { const p = Object.entries(a?.youtube || {}).sort((x, y) => y[1].quando - x[1].quando)[0]; return p && { video: p[0], ...p[1] }; };
+const enviados = (a) => Object.values(a.youtube || {}).filter((p) => p.estado === 'enviado');
+const POST = { enviando: 'Subindo para o YouTube', parado: 'O envio ao YouTube parou', erro: 'O YouTube não recebeu', enviado: 'Enviado ao YouTube' };
+function postar() {
+  const p = postDe(D.acabados.find((a) => a.id === A.id));
+  if (p?.estado === 'enviando') return passoA('ytAndamento');
+  A.conta = null; passoA('ytConta'); verConta();
+}
+async function verConta() {
+  const quem = A; A.conta = null; desenhar(true);
+  const r = await mandar('youtube-conta');
+  if (A !== quem || A.passo !== 'ytConta') return;
+  A.conta = r || { conta: 'sem-internet' };
+  if (r?.conta === 'ligada') passoA('ytVideo'); else desenhar(true);
+}
+const botaoPostar = (classe) => botao(postDe(D.acabados.find((a) => a.id === A.id))?.estado === 'enviando' ? 'Ver o envio ao YouTube' : 'Postar no YouTube', postar, classe, { style: 'margin-top:10px' });
+const lerSo = (nome, valor) => h('div', { className: 'termo' }, h('span', { className: 'fraco' }, nome), h('p', { style: 'margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere' }, valor));
 const passoA = (passo) => { A.passo = passo; confirmar = ''; desenhar(true); scrollTo(0, 0); };
 const fecharA = () => botao('Voltar aos vídeos', () => { A = null; desenhar(true); }, '', { style: 'margin-top:10px' });
 const origem = (t) => h('video', { src: `/acabado/${A.id}/origem.mp4#t=${t || 0.1}`, controls: true, playsinline: '', preload: 'metadata' });
@@ -363,7 +388,7 @@ const PASSOS_A = {
   texto(cab) {
     const campo = h('textarea', { rows: '8', 'aria-label': 'Texto falado no vídeo', placeholder: 'Cole aqui o roteiro', oninput: (e) => { A.roteiro = e.target.value; } }); campo.value = A.roteiro;
     return h('div', { className: 'passo' }, cab('O que é falado no vídeo?', A.roteiro ? 'Este é o roteiro que já temos. Mude se precisar.' : 'Com o roteiro, a legenda sai com a escrita certa. Sem ele, o notebook escreve o que ouvir.'), campo,
-      botao('Continuar', () => passoA('voz'), 'forte'), fecharA());
+      botao('Continuar', () => passoA('voz'), 'forte'), h('p', { className: 'fraco', style: 'margin:20px 0 0' }, 'O vídeo já está pronto?'), botaoPostar(), fecharA());
   },
   voz(cab) {
     return h('div', { className: 'passo' }, cab('De onde vem a voz?', 'Se o vídeo tem música alta, a gravação só da voz ajuda. Ela precisa ter o mesmo tempo do vídeo.'),
@@ -414,15 +439,71 @@ const PASSOS_A = {
     return h('div', { className: 'passo' }, cab('Está pronto'), h('div', { className: 'tela alta' }, h('video', { src: url('em-pe.mp4'), controls: true, playsinline: '', preload: 'metadata' })), baixar('em-pe.mp4', 'Baixar em pé'),
       h('div', { className: 'tela' }, h('video', { src: url('deitado.mp4'), controls: true, playsinline: '', preload: 'metadata' })), baixar('deitado.mp4', 'Baixar deitado'),
       ao.prontos.filter((n) => n.endsWith('.jpg')).map((n) => h('a', { href: url(n), download: `${A.nome} ${n}`, style: 'display:block;margin-bottom:12px' }, h('img', { src: url(n), alt: `Capa ${n.includes('em-pe') ? 'em pé' : 'deitada'}. Toque para baixar.`, style: `display:block;border-radius:12px;margin:auto;max-width:100%;${n.includes('em-pe') ? 'max-height:56dvh' : ''}` }))),
-      botao('Mudar título e capas', () => passoA('titulo')), botao('Corrigir palavras', () => passoA('palavras'), '', { style: 'margin-top:10px' }),
+      botaoPostar('forte'), enviados(ao).map((p) => h('a', { className: 'botao', style: 'margin-top:10px', href: p.link, target: '_blank', rel: 'noopener' }, 'Abrir no YouTube Studio')),
+      botao('Mudar título e capas', () => passoA('titulo'), '', { style: 'margin-top:10px' }), botao('Corrigir palavras', () => passoA('palavras'), '', { style: 'margin-top:10px' }),
       h('div', { className: 'par', style: 'margin-top:10px' }, botao('Voltar', () => { A = null; desenhar(true); }), duasVezes(`ac${A.id}`, 'Apagar', 'Apagar mesmo?', async () => { if (await mandar('apagar-acabado', { id: A.id }, 'Apagado.')) { A = null; desenhar(true); } })));
   },
+  ytConta(cab) {
+    if (!A.conta) return h('div', { className: 'passo' }, cab('Vendo se a conta está ligada', 'Leva alguns segundos.'), fecharA());
+    const [titulo, frase] = CONTA[A.conta.conta] || CONTA.erro, guia = ['falta', 'venceu', 'erro'].includes(A.conta.conta);
+    return h('div', { className: 'passo' }, cab(titulo, frase), guia && h('a', { className: 'botao forte', href: 'https://github.com/digitalrobertlima/video-studio-animation/blob/main/docs/youtube.md', target: '_blank', rel: 'noopener' }, 'Abrir o guia'),
+      A.conta.erro && h('pre', {}, A.conta.erro), botao('Ver de novo', verConta, guia ? '' : 'forte', { style: 'margin-top:10px' }), fecharA());
+  },
+  ytVideo(cab) {
+    const ao = D.acabados.find((a) => a.id === A.id), ha = Object.fromEntries(Object.entries(VIDEO_YT).filter(([n]) => n === 'origem.mp4' || ao.prontos.includes(n)).map(([n, [nome, frase]]) => [n, [nome, ao.youtube[n]?.estado === 'enviado' ? 'Este já foi enviado' : frase]]));
+    return h('div', { className: 'passo' }, cab('Qual vídeo vai para o YouTube?', A.conta?.canal ? `Conta ligada. O último envio foi para o canal ${A.conta.canal}.` : 'Conta ligada.'),
+      opcoes(ha, A.yt.video, (video) => { if (video !== A.yt.video) A.yt.capa = undefined; A.yt.video = video; passoA('ytTexto'); }), fecharA());
+  },
+  ytTexto(cab) {
+    const y = A.yt, area = h('textarea', { rows: '6', maxlength: '4500', oninput: (e) => { y.descricao = e.target.value; } }); area.value = y.descricao;
+    return h('form', { className: 'passo', onsubmit: (e) => { e.preventDefault(); if (y.titulo.trim()) passoA('ytPublico'); else recado('Escreva o título.'); } }, cab('O que as pessoas vão ler?'),
+      h('label', {}, 'Título', h('input', { value: y.titulo, maxlength: '100', oninput: (e) => { y.titulo = e.target.value; } })), h('label', {}, 'Descrição', area),
+      h('label', {}, 'Palavras de busca, separadas por vírgula (se quiser)', h('input', { value: y.tags, maxlength: '480', autocapitalize: 'none', oninput: (e) => { y.tags = e.target.value; } })),
+      h('button', { className: 'botao forte' }, 'Continuar'), botao('Voltar', () => passoA('ytVideo'), '', { style: 'margin-top:10px' }));
+  },
+  ytPublico: (cab) => h('div', { className: 'passo' }, cab('É feito para crianças?', 'O YouTube obriga a dizer. Num vídeo infantil, ele desliga os comentários.'),
+    opcoes({ nao: ['Não', 'Para o público em geral'], sim: ['Sim', 'Feito para crianças'] }, { true: 'sim', false: 'nao' }[A.yt.infantil], (v) => { A.yt.infantil = v === 'sim'; if (capasYt().length) passoA('ytCapa'); else { A.yt.capa = null; conferirYt(); } }),
+    botao('Voltar', () => passoA('ytTexto'), '', { style: 'margin-top:10px' })),
+  ytCapa: (cab) => h('div', { className: 'passo' }, cab('Qual capa?'), h('div', { className: 'escolhas' }, capasYt().map((n) => h('button', { type: 'button', className: 'escolha', 'aria-pressed': String(A.yt.capa === n), onclick: () => { A.yt.capa = n; conferirYt(); } },
+    h('img', { src: `/acabado/${A.id}/${n}`, alt: `Capa ${n.match(/\d/)[0]}`, style: 'display:block;margin:auto;border-radius:8px;max-width:100%;max-height:34dvh' }))),
+  h('button', { type: 'button', className: 'escolha', 'aria-pressed': String(A.yt.capa === null), onclick: () => { A.yt.capa = null; conferirYt(); } }, h('span', {}, h('strong', {}, 'Sem capa'), h('span', { className: 'fraco' }, 'O YouTube escolhe uma imagem do vídeo')))),
+  botao('Voltar', () => passoA('ytPublico'), '', { style: 'margin-top:10px' })),
+  ytConferir(cab) {
+    const y = A.yt, c = A.conferido;
+    if (c.ja) return h('div', { className: 'passo' }, cab('Este vídeo já está no YouTube', `Subiu em ${c.ja.quando.replace(/^(\d+)-(\d+)-(\d+) (.*)$/, '$3/$2/$1, às $4')}. Nada foi enviado agora.`), h('a', { className: 'botao forte', href: c.ja.link, target: '_blank', rel: 'noopener' }, 'Abrir no YouTube Studio'), fecharA());
+    return h('div', { className: 'passo' }, cab('Confira antes de enviar', 'Ainda não foi nada para o YouTube.'),
+      h('div', { className: `tela ${y.video === 'em-pe.mp4' ? 'alta' : ''}`, style: 'margin-bottom:14px' }, h('video', { src: `/acabado/${A.id}/${y.video}#t=0.1`, controls: true, playsinline: '', preload: 'metadata' })),
+      h('div', { className: 'medidas', style: 'margin-bottom:14px' }, lerSo('Título', y.titulo.trim()), lerSo('Descrição', y.descricao.trim() || 'Vazia'), lerSo('Palavras de busca', c.tags.join(', ') || 'Nenhuma'), lerSo('Feito para crianças', y.infantil ? 'Sim' : 'Não'),
+        lerSo('Vídeo', `${VIDEO_YT[y.video][0]}, ${espaco(c.tamanho)}`), y.capa ? h('div', { className: 'termo' }, h('span', { className: 'fraco' }, 'Capa'), h('img', { src: `/acabado/${A.id}/${y.capa}`, alt: 'Capa escolhida', style: 'display:block;margin-top:6px;border-radius:8px;max-width:100%;max-height:26dvh' })) : lerSo('Capa', 'Sem capa')),
+      h('div', { className: 'aviso' }, h('strong', {}, 'Vai como privado.'), ' Só você vê, até publicar ou agendar no YouTube Studio.'),
+      botao('Enviar para o YouTube', enviarYt, 'forte'), botao('Mudar os textos', () => passoA('ytTexto'), '', { style: 'margin-top:10px' }), fecharA());
+  },
+  ytAndamento(cab) {
+    const p = postDe(D.acabados.find((a) => a.id === A.id)), avisos = p?.avisos?.map((t) => h('div', { className: 'aviso' }, t));
+    if (!p) return h('div', { className: 'passo' }, cab('Nenhum envio aqui'), fecharA());
+    if (p.estado === 'enviado') return h('div', { className: 'passo' }, cab('Está no YouTube', p.canal ? `Privado, no canal ${p.canal}. Falta você publicar ou agendar.` : 'Falta você publicar ou agendar.'), avisos, h('a', { className: 'botao forte', href: p.link, target: '_blank', rel: 'noopener' }, 'Abrir no YouTube Studio'), fecharA());
+    if (p.estado === 'enviando') return h('div', { className: 'passo' }, cab('Subindo para o YouTube', p.espera || 'Pode fechar esta tela. O notebook continua sozinho.'), h('div', { className: 'numero' }, `${p.pct}%`),
+      h('div', { className: 'barra', role: 'progressbar', 'aria-label': 'Envio', 'aria-valuenow': String(p.pct), 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', { style: `width:${p.pct}%` })),
+      duasVezes(`yt${A.id}`, 'Parar o envio', 'Parar mesmo?', () => mandar('youtube-parar', { id: A.id }, 'Parado. Dá para continuar depois.')), fecharA());
+    return h('div', { className: 'passo' }, cab(p.estado === 'parado' ? 'O envio parou' : 'O envio não terminou', 'Ele continua de onde parou, se nada mudou.'), botao('Continuar o envio', async () => { await mandar('youtube-enviar', { id: A.id, video: p.video, capa: p.capa, numero: p.numero }); }, 'forte'),
+      botao('Rever e conferir de novo', postar, '', { style: 'margin-top:10px' }), p.erro && h('pre', {}, p.erro), fecharA());
+  },
 };
+const capasYt = () => { const alta = A.yt.video === 'em-pe.mp4'; return D.acabados.find((a) => a.id === A.id).prontos.filter((n) => n.endsWith('.jpg') && n.includes('em-pe') === alta); };
+async function conferirYt() {
+  recado('Conferindo.');
+  const r = await mandar('youtube-conferir', { id: A.id, ...A.yt });
+  if (r && A) { A.conferido = r; passoA('ytConferir'); }
+}
+async function enviarYt() {
+  const { video, capa } = A.yt;
+  if (await mandar('youtube-enviar', { id: A.id, video, capa, numero: A.conferido.numero })) passoA('ytAndamento');
+}
 function secaoAcabados() {
   if (!D.comandar) return [];
   if (envio) return [h('p', { id: 'envio', className: 'aviso' }, envio)];
   return [h('h2', { style: 'margin-top:0' }, 'Legenda, vídeo em pé e capa'), D.acabados.length > 0 && h('div', { className: 'escolhas', style: 'margin-bottom:10px' }, D.acabados.map((a) =>
-    h('button', { type: 'button', className: 'escolha', onclick: () => abrirAcabado(a.id) }, h('span', {}, h('strong', {}, a.nome), h('span', { className: 'fraco' }, situacao(a)))))),
+    h('button', { type: 'button', className: 'escolha', onclick: () => abrirAcabado(a.id) }, h('span', {}, h('strong', {}, a.nome), h('span', { className: 'fraco' }, [a.estado === 'comeco' && postDe(a) && !a.fila ? null : situacao(a), POST[postDe(a)?.estado]].filter(Boolean).join('. ')))))),
   escolherArquivo('video', 'Enviar um vídeo narrado', D.acabados.length ? '' : 'forte'), h('p', { className: 'fraco', style: 'margin:8px 0 24px' }, 'Ou abra um vídeo pronto aqui embaixo e toque em Pôr legenda.')];
 }
 
@@ -435,6 +516,7 @@ function videos() {
       h('h2', {}, nomeCena(v.cena)), h('p', { className: 'fraco' }, `${QUALIDADE[v.qualidade]}, ${espaco(v.tamanho)}, ${quando(v.quando)}`),
       h('a', { className: 'botao forte', href: `/video/${v.id}.mp4`, download: `${v.cena}.mp4` }, 'Baixar'),
       D.comandar && botao('Pôr legenda e fazer em pé', async () => { const x = await mandar('acabado-novo', { video: v.id }); if (x) abrirAcabado(x.id); }, '', { style: 'margin-top:10px' }),
+      D.comandar && botao('Postar no YouTube', async () => { const x = await mandar('acabado-novo', { video: v.id }); if (x) { await abrirAcabado(x.id); postar(); } }, '', { style: 'margin-top:10px' }),
       D.comandar && v.qualidade === 'previa' && D.cenas.some((c) => c.id === v.cena) && botao('Gostei, fazer a versão final', () => mandar('pedir', { cena: v.cena, qualidade: 'final' }, 'Entrou na fila.'), '', { style: 'margin-top:10px' }),
       h('div', { className: 'par', style: 'margin-top:10px' }, botao('Voltar', () => { aberto = null; desenhar(true); }),
         D.comandar && duasVezes(`video${v.id}`, 'Apagar', 'Apagar mesmo?', async () => { if (await mandar('apagar-video', { id: v.id }, 'Vídeo apagado.')) { aberto = null; desenhar(true); } })));
@@ -507,7 +589,7 @@ function desenhar(forcar) {
   const etapa = Number(memoria.ler('estudio-inicio') || 0), novo = D.comandar && etapa < boasVindas.length;
   // Só redesenha quando algo da tela mudou: assim o vídeo não recomeça e o texto digitado não some.
   const p = D.progresso, usa = { agora: [p.estado, p.vivo, p.quadro, p.feitos, p.segurando, p.por_quadro, D.ajustes, D.fila.map((i) => i.estado)], criar: [passo?.tipo === 'qualidade' || !passo ? [D.cenas, D.videos.length] : 0],
-    fila: [D.fila, D.ajustes], videos: [A ? [A.id, D.acabados.find((a) => a.id === A.id)?.fila, D.progresso.acabado === A.id && [D.progresso.estado, D.progresso.segurando], D.ajustes.pausado] : aberto ? D.videos.some((v) => v.id === aberto) : [D.videos, D.acabados]], notebook: [{ ...D.medida, quando: 0 }, D.ajustes, D.aparelhos, D.codigo, D.maquinas.map((m) => [{ ...m, visto: 0 }, fazendo(m)])] }[tela];
+    fila: [D.fila, D.ajustes], videos: [A ? [A.id, D.acabados.find((a) => a.id === A.id)?.fila, A.passo === 'ytAndamento' && D.acabados.find((a) => a.id === A.id)?.youtube, D.progresso.acabado === A.id && [D.progresso.estado, D.progresso.segurando], D.ajustes.pausado] : aberto ? D.videos.some((v) => v.id === aberto) : [D.videos, D.acabados]], notebook: [{ ...D.medida, quando: 0 }, D.ajustes, D.aparelhos, D.codigo, D.maquinas.map((m) => [{ ...m, visto: 0 }, fazendo(m)])] }[tela];
   const chave = JSON.stringify([tela, novo && etapa, usa, novo && D.ajustes]);
   // Os outros PCs mudam a toda hora: atualizam à parte, para não reiniciar o vídeo que está tocando.
   if (!forcar && chave === desenho) { if ($('ajuda')) $('ajuda').replaceChildren(...ajudando().flat(9)); return; }
