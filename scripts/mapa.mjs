@@ -19,8 +19,10 @@ const roda = (args, entrada) => new Promise((ok, erro) => { const p = spawn(ffmp
 const raiz = resolve('.'), tres = resolve(process.env.THREE || 'node_modules/three');
 const letras = resolve(tres, '../opentype.js/dist'); // o leitor de fontes do three.js pede este por um endereço da internet
 const tipos = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.ttf': 'font/ttf', '.png': 'image/png', '.jpg': 'image/jpeg' };
-const nav = await chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// Um navegador por parte: num só, todas as partes dividem o mesmo processo de desenho e as sobras do processador ficam paradas.
+const navs = [], lancar = () => chromium.launch({ executablePath: process.env.CHROME || undefined, args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 async function abrir() {
+  const nav = await lancar(); navs.push(nav);
   const p = await nav.newPage({ viewport: { width: 1080, height: 1920 } });
   p.on('pageerror', (e) => { console.error(String(e)); process.exit(1); });
   await p.route('**/*', (r) => {
@@ -54,4 +56,4 @@ if (fotos) {
   const s = (Date.now() - comeco) / 1000;
   console.log(`${total} quadros em ${s.toFixed(0)} s: ${(s / total).toFixed(2)} s por quadro`);
 }
-await nav.close();
+await Promise.all(navs.map((n) => n.close()));
