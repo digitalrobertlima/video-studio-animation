@@ -31,6 +31,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import acabados
 import criar
+import postar
 import saude
 
 PORTA = 8765
@@ -181,6 +182,7 @@ class Estudio:
             if item["estado"] == "rodando":  # a janela fechou no meio: volta para a fila e continua do quadro que faltou
                 item["estado"] = "espera"
         self.acabados = acabados.Acabados(pasta)
+        self.postagens = postar.Postagens(self.acabados)
         self.guardar()
 
     def guardar(self):
@@ -251,6 +253,8 @@ class Estudio:
             ficha = self.acabados.ficha(qual)
             if any(i.get("acabado") == qual and i["estado"] in ("espera", "rodando") for i in self.fila):
                 raise Recusa("Este vídeo já está na fila.")
+            if self.postagens.ocupado(qual):
+                raise Recusa("Este vídeo está subindo para o YouTube. Espere terminar.")
             self.dar_a_vez()
             if self.processo and not self.atual.get("acabado"):
                 item = self.atual
@@ -267,6 +271,17 @@ class Estudio:
         self.acabados.pasta(qual)
         if any(i.get("acabado") == qual and i["estado"] in ("espera", "rodando") for i in self.fila):
             raise Recusa("Este vídeo está sendo trabalhado agora. Espere terminar.")
+        if self.postagens.ocupado(qual):
+            raise Recusa("Este vídeo está subindo para o YouTube. Espere terminar.")
+
+    def postar(self, d, fazer):
+        with self.trava:
+            self.parado(d.get("id"))
+        return fazer(d)
+
+    def parar_postagem(self, qual):
+        self.acabados.pasta(qual)
+        self.postagens.parar(qual)
 
     def novo_acabamento(self, video):
         origem = self.pasta_do_video(video)
@@ -284,6 +299,7 @@ class Estudio:
         with self.trava:
             self.parado(d.get("id"))
             self.acabados.preparar_final(d["id"], d)
+            self.postagens.esquecer_versoes(d["id"])
             self.pedir_acabamento(d["id"], "acabar")
 
     def corrigir(self, d):
@@ -486,7 +502,7 @@ class Estudio:
         with self.trava:
             fila = [dict(i) for i in self.fila]
         fila_por_acabado = {i["acabado"]: i for i in fila if i.get("acabado")}
-        feitos = [{**a, "fila": {k: fila_por_acabado[a["id"]].get(k) for k in ("estado", "etapa", "erro")} if a["id"] in fila_por_acabado else None}
+        feitos = [{**a, "youtube": self.postagens.lidas(a["id"]), "fila": {k: fila_por_acabado[a["id"]].get(k) for k in ("estado", "etapa", "erro")} if a["id"] in fila_por_acabado else None}
                   for a in self.acabados.lista()]
         videos = self.videos()
         cenas = []
@@ -530,6 +546,10 @@ ACOES = {
     "palavras": (lambda e, d: e.corrigir(d), False),
     "acabar": (lambda e, d: e.acabar(d), False),
     "apagar-acabado": (lambda e, d: e.apagar_acabado(d.get("id")), False),
+    "youtube-conta": (lambda e, d: e.postagens.conta(), False),
+    "youtube-conferir": (lambda e, d: e.postar(d, e.postagens.conferir), False),
+    "youtube-enviar": (lambda e, d: e.postar(d, e.postagens.enviar), False),
+    "youtube-parar": (lambda e, d: e.parar_postagem(d.get("id")), False),
     "limpar": (lambda e, d: e.limpar_quadros(), False),
 }
 
@@ -618,7 +638,7 @@ class Pagina(BaseHTTPRequestHandler):
         if m:
             try:
                 if m[2] == "tudo.json":
-                    return self.responder(self.estudio.acabados.detalhe(m[1]))
+                    return self.responder({**self.estudio.acabados.detalhe(m[1]), "youtube": self.estudio.postagens.detalhe(m[1])})
                 onde = self.estudio.acabados.arquivo(m[1], m[2])
             except criar.Recusado:
                 onde = None
