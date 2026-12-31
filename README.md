@@ -77,6 +77,21 @@ Nos outros dias, é só abrir `ligar.cmd`, na pasta `estudio`. Ele busca a vers�
 - O celular só consegue pedir uma [lista fechada de ações](scripts/painel.py). Não existe campo para comando, e uma cena colada é só dado: não aponta para arquivos nem vira código.
 - A conversa entre celular e computador não é criptografada (`http`). Use só na sua Wi-Fi, nunca numa rede pública, e não abra a porta 8765 no roteador.
 
+### Legenda, vídeo em pé e capas pelo celular
+
+![Conferir as palavras, escolher o título, montar a capa e o resultado](docs/telas/painel-acabamento.jpg)
+
+Na tela **Vídeos**, envie um vídeo narrado ou abra um que o estúdio já fez. O painel leva um passo de cada vez:
+
+1. Cole o roteiro, se tiver. Os episódios do repositório já vêm preenchidos.
+2. Escolha de onde vem a voz: o som do próprio vídeo ou uma gravação só da voz, com o mesmo tempo dele.
+3. Confira as palavras. Onde a fala saiu diferente do roteiro, o painel avisa. Toque numa palavra para corrigir.
+4. Escolha o título, o estilo, o lado da imagem e até duas capas.
+
+Saem o vídeo deitado, o vídeo em pé e as capas, prontos para baixar. Este trabalho passa na frente dos renders, e o render interrompido volta do quadro que faltou.
+
+Na primeira vez, o computador baixa o reconhecedor de fala (perto de 1 GB em disco, com o modelo). Ele fica em `estudio-video/ouvido`, e apagar essa pasta desfaz a instalação. A voz é ouvida no próprio computador. O vídeo, a voz e as palavras ficam em `estudio-video/acabados`, fora do repositório.
+
 ### Vários computadores
 
 ![Dois computadores ajudando, na tela Agora e na tela PCs](docs/telas/painel-varios-pcs.jpg)

@@ -78,6 +78,10 @@ label input, label textarea { margin-top: 4px; font-size: 16px; color: var(--tex
 .quente i { background: var(--erro); }
 .medidas { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
 #recado { position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); translate: -50% 0; background: var(--texto); color: #10141f; padding: 12px 18px; border-radius: 14px; font-weight: 600; width: max-content; max-width: calc(100% - 32px); z-index: 9; }
+.palavras { display: flex; flex-wrap: wrap; gap: 6px; }
+.palavra { min-height: 44px; padding: 6px 10px; border-radius: 10px; background: var(--painel); }
+.palavra.mudou { background: var(--ouro); color: var(--escuro); }
+.palavras input { width: auto; max-width: 100%; min-height: 44px; padding: 6px 10px; }
 .grande { font-size: 30px; font-weight: 700; letter-spacing: .08em; user-select: all; }
 @media (min-width: 760px), (orientation: landscape) and (max-height: 520px) {
   main { padding-left: calc(112px + env(safe-area-inset-left)); padding-bottom: 32px; }
@@ -115,11 +119,13 @@ const botao = (texto, onclick, classe = '', extra = {}) => h('button', { type: '
 const tempo = (s) => { s = Math.max(0, Math.round(s)); if (s < 60) return `${s} s`; const m = Math.round(s / 60); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}`; };
 const quando = (t) => new Date(t * 1000).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const espaco = (b) => b > 1e9 ? `${(b / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} GB` : `${Math.max(1, Math.round(b / 1e6))} MB`;
+const ATIVOS = ['montando', 'renderizando', 'juntando', 'esperando', 'baixando', 'ouvindo', 'acabando'];
+const ETAPA = { esperando: 'Preparando', baixando: 'Baixando o reconhecedor de fala', ouvindo: 'Ouvindo a voz', acabando: 'Gravando legenda, vídeo em pé e capas' };
 const QUALIDADE = { previa: 'Prévia', final: 'Final' };
 const nomeCena = (id) => { const n = String(id).replace(/^meu-/, '').replace(/-\d{4}-\d{6}$/, '').replaceAll('-', ' '); return n[0].toUpperCase() + n.slice(1); };
 const memoria = { ler: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, por: (k, v) => { try { localStorage.setItem(k, v); } catch { /* sem armazenamento, só repete a apresentação */ } } };
 
-let D = null, tela = 'agora', passo = null, falhas = 0, desenho = '', aberto = null, confirmar = '', ajustando = null, comoLigar = false;
+let D = null, tela = 'agora', passo = null, falhas = 0, desenho = '', aberto = null, confirmar = '', ajustando = null, comoLigar = false, A = null, envio = '';
 
 function recado(texto) { $('recado').textContent = texto; $('recado').hidden = false; clearTimeout(recado.t); recado.t = setTimeout(() => { $('recado').hidden = true; }, 4500); }
 async function mandar(acao, dados = {}, dito) {
@@ -179,16 +185,23 @@ function ajudando() {
 function principal() {
   const p = D.progresso, fim = p.estado === 'pronto', total = p.total || 0, feitos = p.feitos || 0;
   const pct = fim ? 100 : total ? Math.min(99, Math.floor(feitos / total * 100)) : 0;
-  const caiu = ['montando', 'renderizando', 'juntando'].includes(p.estado) && !p.vivo;
+  const caiu = ATIVOS.includes(p.estado) && !p.vivo;
   const espera = D.fila.filter((i) => i.estado === 'espera').length, pausado = D.ajustes.pausado;
-  if (!p.vivo && !fim && p.estado !== 'erro' && !caiu) {
+  if (p.acabado && (p.vivo || p.estado === 'acabado' || p.estado === 'erro')) {
+    const a = D.acabados.find((x) => x.id === p.acabado);
+    if (a && (p.vivo || !espera)) {
+      return h('div', { className: 'passo' }, h('p', { className: 'fraco', style: 'margin:0' }, a.nome), h('h2', {}, p.vivo ? { calor: 'Esfriando. Volta sozinho.', bateria: 'Bateria baixa. Ligue na tomada.', pausa: 'Pausado' }[p.segurando] || ETAPA[p.estado] : situacao(a)),
+        botao('Abrir', () => abrirAcabado(a.id), 'forte'), p.vivo && h('div', { className: 'par' }, pausado ? botao('Continuar', () => mandar('render', { acao: 'continuar' })) : botao('Pausar', () => mandar('render', { acao: 'pausar' })), duasVezes('parar', 'Cancelar', 'Cancelar mesmo?', () => mandar('render', { acao: 'parar' }, 'Cancelado.'))));
+    }
+  }
+  if (!p.vivo && !fim && (p.estado !== 'erro' || p.acabado) && (!caiu || p.acabado)) {
     return h('div', { className: 'passo' }, h('h2', {}, pausado ? 'Tudo pausado' : espera ? 'Já vai começar' : 'O notebook está livre'),
       h('p', { className: 'fraco' }, pausado ? 'Nada começa enquanto estiver pausado.' : espera ? 'O próximo vídeo da fila começa em alguns segundos.' : 'Escolha uma cena e ele começa a trabalhar.'),
       pausado ? botao('Continuar', () => mandar('render', { acao: 'continuar' }), 'forte') : !espera && D.comandar && botao('Criar um vídeo', () => ir('criar'), 'forte'));
   }
   const segura = { calor: 'Esfriando. Volta sozinho.', bateria: 'Bateria baixa. Ligue o notebook na tomada.', pausa: 'Pausado' }[p.vivo && p.segurando];
   const estado = caiu ? 'O render parou no meio. O que ficou pronto está guardado.' : segura || (p.vivo && pausado ? 'Pausa depois desta imagem' : p.estado === 'renderizando' && !p.por_quadro ? 'Preparando a primeira imagem' :
-    { montando: 'Montando a cena', renderizando: 'Renderizando', juntando: 'Juntando o vídeo', pronto: 'Vídeo pronto', erro: 'O render parou com erro' }[p.estado]);
+    { montando: 'Montando a cena', renderizando: 'Renderizando', juntando: 'Juntando o vídeo', pronto: 'Vídeo pronto', erro: 'O render parou com erro', ...ETAPA }[p.estado]);
   const quadro = p.quadro != null && p.pasta ? `/quadro/${p.pasta}/${String(p.quadro).padStart(5, '0')}.png` : '', meu = D.fila.find((i) => i.estado === 'rodando');
   return h('div', {}, h('div', { className: 'meio' },
     h('div', { className: `tela ${altaDe(p.cena)}` }, fim ? h('video', { src: `/video/${p.pasta}.mp4`, controls: true, playsinline: '', loop: true }) : quadro ? h('img', { src: quadro, alt: 'Última imagem pronta' }) : h('p', {}, 'A primeira imagem aparece aqui.')),
@@ -271,8 +284,8 @@ const soAcompanha = () => h('div', { className: 'passo' }, h('h2', {}, 'Agora s�
 // ---- fila ----
 function fila() {
   if (!D.comandar) return soAcompanha();
-  const linha = (i, n) => h('li', { className: 'item' }, foto(capaDe(i.cena)), h('div', {}, h('strong', {}, nomeCena(i.cena)),
-    h('span', { className: 'fraco' }, `${QUALIDADE[i.qualidade]}${i.fps ? `, ${i.fps} por segundo` : ''}${i.sozinho ? ', para não ficar parado' : ''}`), h('br'),
+  const linha = (i, n) => h('li', { className: 'item' }, foto(capaDe(i.cena)), h('div', {}, h('strong', {}, i.acabado ? i.cena : nomeCena(i.cena)),
+    h('span', { className: 'fraco' }, `${i.acabado ? { ouvir: 'Ouvir a voz', acabar: 'Legenda, em pé e capas' }[i.etapa] : QUALIDADE[i.qualidade]}${i.fps ? `, ${i.fps} por segundo` : ''}${i.sozinho ? ', para não ficar parado' : ''}`), h('br'),
     h('span', { className: 'fraco' }, { rodando: 'Rodando agora', espera: `${n + 1}º da fila`, erro: 'Deu erro', parado: 'Cancelado' }[i.estado])),
   h('div', { className: 'acoes' }, i.estado === 'espera' && n > 0 && botao('Fazer primeiro', () => mandar('fila', { id: i.id, acao: 'primeiro' })),
     ['erro', 'parado'].includes(i.estado) && botao('Tentar de novo', () => mandar('fila', { id: i.id, acao: 'repetir' }, 'Voltou para a fila.')),
@@ -285,29 +298,159 @@ function fila() {
     h('h2', {}, 'Quando a fila acabar'), escolherSemParar());
 }
 
+// ---- legenda, vídeo em pé e capas ----
+const ESTILO = { folha: ['Folha de caderno', 'Papel rasgado, letra à mão e marca-texto'], letreiro: ['Letreiro', 'Letra de placa, amarela com relevo vermelho'] };
+const LADO = { esquerda: ['Esquerda'], meio: ['Meio'], direita: ['Direita'] };
+const situacao = (a) => a.fila?.estado === 'rodando' ? (a.fila.etapa === 'ouvir' ? 'Ouvindo a voz' : 'Gravando os vídeos') : a.fila?.estado === 'espera' ? 'Na fila' : a.fila?.estado === 'erro' ? 'Deu erro' :
+  { comeco: 'Falta dizer o que é falado', conferir: 'Confira as palavras', titulo: 'Falta o título e a capa', pronto: 'Pronto' }[a.estado];
+async function abrirAcabado(id, passo) {
+  try {
+    const r = await fetch(`/acabado/${id}/tudo.json`, { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error();
+    const d = await r.json(), velho = d.acabamento || {}, partes = (t) => { const m = /^(.*?)\s*\*(.*)\*$/.exec(t || ''); return m ? { texto: m[1], destaque: m[2] } : { texto: t || '', destaque: '' }; };
+    const chave = (n) => Object.keys(LADO)[n < 0.4 ? 0 : n > 0.6 ? 2 : 1];
+    A = { ...d, passo: passo || { comeco: 'texto', conferir: 'palavras', titulo: 'titulo', pronto: 'pronto' }[d.estado] || 'texto', textos: d.palavras.map((p) => p.p), titulo: partes(velho.chamada),
+      estilo: velho.estilo, foco: velho.foco ? chave(velho.foco[0][1]) : null, capas: (velho.capas || []).map((c) => ({ ...partes(c.texto), quando: c.quando, lado: chave(c.lado) })) };
+    tela = 'videos'; aberto = null; desenhar(true); scrollTo(0, 0);
+  } catch { recado('Não consegui abrir agora. Tente de novo.'); }
+}
+const passoA = (passo) => { A.passo = passo; confirmar = ''; desenhar(true); scrollTo(0, 0); };
+const fecharA = () => botao('Voltar aos vídeos', () => { A = null; desenhar(true); }, '', { style: 'margin-top:10px' });
+const origem = (t) => h('video', { src: `/acabado/${A.id}/origem.mp4#t=${t || 0.1}`, controls: true, playsinline: '', preload: 'metadata' });
+function enviar(tipo, arquivo, id) {
+  if (!arquivo) return;
+  if (arquivo.size > D.maior[tipo]) return recado(`O arquivo é grande demais. O limite é ${espaco(D.maior[tipo])}.`);
+  const x = new XMLHttpRequest(), dizer = (t) => { envio = t; const e = $('envio'); if (e) e.textContent = t; else desenhar(true); };
+  x.open('POST', `/enviar/${tipo}?${new URLSearchParams({ nome: arquivo.name, id: id || '' })}`); x.setRequestHeader('X-Estudio', '1');
+  x.upload.onprogress = (e) => { if (e.lengthComputable) dizer(`Enviando ${Math.floor(e.loaded / e.total * 100)}%. Deixe esta tela aberta.`); };
+  x.onload = async () => {
+    envio = ''; let c = {}; try { c = JSON.parse(x.responseText); } catch { /* cai na mensagem geral */ }
+    if (x.status !== 200) { recado(c.erro || 'O envio não terminou. Tente de novo.'); return desenhar(true); }
+    if (tipo === 'video') { await buscar(true); return abrirAcabado(c.id); }
+    A.tem_voz = true; ouvir();
+  };
+  x.onerror = () => { envio = ''; recado('O envio parou no meio. Confira a Wi-Fi e tente de novo.'); desenhar(true); };
+  dizer('Enviando'); x.send(arquivo);
+}
+const escolherArquivo = (tipo, texto, classe, id) => {
+  const campo = h('input', { type: 'file', accept: tipo === 'video' ? 'video/mp4,video/quicktime,video/*' : 'audio/*', hidden: true, onchange: (e) => enviar(tipo, e.target.files[0], id) });
+  return [campo, botao(texto, () => campo.click(), classe)];
+};
+const ouvir = () => { A.mudando = false; return mandar('ouvir', { id: A.id, roteiro: A.roteiro }, 'Entrou na fila.'); };
+function acabado() {
+  const ao = D.acabados.find((a) => a.id === A.id);
+  if (!ao) return h('div', { className: 'passo' }, h('h2', {}, 'Este vídeo saiu daqui'), fecharA());
+  const cab = (titulo, frase) => [h('p', { className: 'fraco', style: 'margin:0' }, A.nome), h('h2', {}, titulo), frase && h('p', { className: 'fraco' }, frase)];
+  if (envio) return h('div', { className: 'passo' }, cab('Mandando para o notebook'), h('p', { id: 'envio' }, envio));
+  if (['espera', 'rodando'].includes(ao.fila?.estado)) {
+    const p = D.progresso;
+    return h('div', { className: 'passo' }, cab(situacao(ao), D.ajustes.pausado ? 'O estúdio está pausado. Toque em Continuar, na tela Agora.' : ao.fila.estado === 'espera' ? 'Este trabalho passa na frente dos renders.' : p.segurando === 'calor' ? 'Esperando o notebook esfriar.' :
+      p.estado === 'baixando' ? 'Baixando o reconhecedor de fala. É só na primeira vez, e pode demorar.' : ao.fila.etapa === 'ouvir' ? 'Quando acabar, você confere as palavras aqui.' : 'Deitado, em pé e capas.'), fecharA());
+  }
+  if (ao.fila?.estado === 'erro' && !A.mudando) {
+    return h('div', { className: 'passo' }, cab('Não deu certo', 'O que você já fez está guardado.'), botao('Tentar de novo', () => ao.fila.etapa === 'ouvir' ? ouvir() : gravarFinal(), 'forte'),
+      botao('Mudar antes de tentar', async () => { A.passo = ao.fila.etapa === 'ouvir' ? 'texto' : 'titulo'; A.mudando = true; desenhar(true); }, '', { style: 'margin-top:10px' }), h('pre', {}, (ao.fila.erro || '').slice(-900)), fecharA());
+  }
+  return PASSOS_A[A.passo](cab);
+}
+async function gravarFinal() {
+  A.mudando = false;
+  await mandar('acabar', { id: A.id, ...A.titulo, estilo: A.estilo, foco: A.foco, capas: A.capas }, 'Entrou na fila.');
+}
+const doisTextos = (o) => [h('label', {}, 'Começo', h('input', { value: o.texto, maxlength: '40', placeholder: 'E se arrancarem', oninput: (e) => { o.texto = e.target.value; } })),
+  h('label', {}, 'Parte em destaque, bem grande', h('input', { value: o.destaque, maxlength: '24', placeholder: 'a folha?', oninput: (e) => { o.destaque = e.target.value; } }))];
+const PASSOS_A = {
+  texto(cab) {
+    const campo = h('textarea', { rows: '8', 'aria-label': 'Texto falado no vídeo', placeholder: 'Cole aqui o roteiro', oninput: (e) => { A.roteiro = e.target.value; } }); campo.value = A.roteiro;
+    return h('div', { className: 'passo' }, cab('O que é falado no vídeo?', A.roteiro ? 'Este é o roteiro que já temos. Mude se precisar.' : 'Com o roteiro, a legenda sai com a escrita certa. Sem ele, o notebook escreve o que ouvir.'), campo,
+      botao('Continuar', () => passoA('voz'), 'forte'), fecharA());
+  },
+  voz(cab) {
+    return h('div', { className: 'passo' }, cab('De onde vem a voz?', 'Se o vídeo tem música alta, a gravação só da voz ajuda. Ela precisa ter o mesmo tempo do vídeo.'),
+      A.tem_voz ? botao('Usar a gravação já enviada', ouvir, 'forte') : botao('Usar o som do vídeo', ouvir, 'forte'), h('div', { style: 'height:10px' }), escolherArquivo('voz', A.tem_voz ? 'Enviar outra gravação' : 'Enviar só a voz', '', A.id),
+      botao('Voltar', () => passoA('texto'), '', { style: 'margin-top:10px' }));
+  },
+  palavras(cab) {
+    const tocar = h('audio', { src: `/acabado/${A.id}/origem.mp4`, controls: true, preload: 'metadata', style: 'width:100%;margin-bottom:14px' });
+    return h('div', { className: 'passo' }, cab('Confira as palavras', 'Toque numa palavra para corrigir. Apague tudo para tirar da legenda.'), tocar,
+      A.avisos.length > 0 && h('div', { className: 'aviso' }, h('strong', {}, 'Olhe com calma'), h('ul', { style: 'padding-left:18px' }, A.avisos.map((a) => h('li', {}, a[0].toUpperCase() + a.slice(1))))),
+      h('div', { className: 'palavras' }, A.palavras.map((p, i) => {
+        const b = h('button', { type: 'button', className: `palavra ${A.textos[i] !== p.p ? 'mudou' : ''}`, onclick: () => {
+          const c = h('input', { value: A.textos[i], maxlength: '60', 'aria-label': `Corrigir ${p.p}`, enterkeyhint: 'done' }); let foi = false;
+          const guardar = () => { if (foi) return; foi = true; A.textos[i] = c.value.trim(); b.textContent = A.textos[i] || '(tirada)'; b.classList.toggle('mudou', A.textos[i] !== p.p); c.replaceWith(b); };
+          c.addEventListener('blur', guardar); c.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); guardar(); } });
+          b.replaceWith(c); c.size = Math.max(6, c.value.length + 2); c.focus(); tocar.currentTime = Math.max(0, p.t - 0.4);
+        } }, A.textos[i] || '(tirada)'); return b;
+      })),
+      botao('Está certo', async () => { if (await mandar('palavras', { id: A.id, palavras: A.textos })) abrirAcabado(A.id, 'titulo'); }, 'forte'),
+      botao('Ouvir de novo com outro roteiro', () => passoA('texto'), '', { style: 'margin-top:10px' }), fecharA());
+  },
+  titulo(cab) {
+    return h('form', { className: 'passo', onsubmit: (e) => { e.preventDefault(); passoA('estilo'); } }, cab('Que título vai no alto?', 'Aparece no vídeo em pé. Pode deixar vazio.'), doisTextos(A.titulo),
+      h('button', { className: 'botao forte' }, 'Continuar'), botao('Voltar às palavras', () => passoA('palavras'), '', { style: 'margin-top:10px' }));
+  },
+  estilo: (cab) => h('div', { className: 'passo' }, cab('Qual estilo?', 'Vale para o título e para as capas.'), opcoes(ESTILO, A.estilo, (e) => { A.estilo = e; passoA('foco'); }), botao('Voltar', () => passoA('titulo'), '', { style: 'margin-top:10px' })),
+  foco: (cab) => h('div', { className: 'passo' }, cab('Onde fica o mais importante?', 'O vídeo em pé mostra só um pedaço da largura.'), h('div', { className: 'tela', style: 'margin-bottom:14px' }, origem()),
+    opcoes(LADO, A.foco, (f) => { A.foco = f; passoA('capas'); }), botao('Voltar', () => passoA('estilo'), '', { style: 'margin-top:10px' })),
+  capas(cab) {
+    if (!A.capa) {
+      return h('div', { className: 'passo' }, cab(A.capas.length ? 'Capas escolhidas' : 'Quer fazer capas?', 'Dá para fazer até duas, cada uma deitada e em pé.'),
+        A.capas.length > 0 && h('ul', { className: 'lista' }, A.capas.map((c, i) => h('li', { className: 'item', style: 'grid-template-columns:1fr auto' }, h('div', {}, h('strong', {}, `${c.texto} ${c.destaque}`), h('span', { className: 'fraco' }, `Aos ${c.quando.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s, texto: ${LADO[c.lado][0].toLowerCase()}`)),
+          botao('Tirar', () => { A.capas.splice(i, 1); desenhar(true); })))),
+        A.capas.length < 2 && botao('Fazer uma capa', () => { A.capa = { texto: '', destaque: '', quando: null, lado: 'meio' }; passoA('capas'); }, '', { style: 'margin-top:10px' }),
+        botao('Gravar os vídeos', gravarFinal, 'forte'), botao('Voltar', () => passoA('foco'), '', { style: 'margin-top:10px' }));
+    }
+    const c = A.capa, v = origem(c.quando), dito = h('p', { className: 'fraco', style: 'margin:8px 0 14px' }, c.quando == null ? 'Pare o vídeo na imagem que você quer.' : `Imagem dos ${c.quando.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s.`);
+    return h('div', { className: 'passo' }, cab('Monte a capa'), h('div', { className: 'tela' }, v),
+      botao('Usar esta imagem', () => { v.pause(); c.quando = Math.max(0, Math.min(v.currentTime, (v.duration || 1e9) - 0.2)); dito.textContent = `Imagem dos ${c.quando.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} s.`; }, '', { style: 'margin-top:10px' }), dito, doisTextos(c),
+      h('p', { className: 'fraco', style: 'margin-bottom:6px' }, 'Lugar do texto na capa deitada'), h('div', { className: 'par', style: 'grid-template-columns:repeat(3,1fr);margin:0' }, Object.entries(LADO).map(([k, [nome]]) => {
+        const b = h('button', { type: 'button', className: 'cartao', style: 'text-align:center;min-height:48px', 'aria-pressed': String(c.lado === k), onclick: () => { c.lado = k; for (const x of b.parentNode.children) x.setAttribute('aria-pressed', String(x === b)); } }, nome); return b;
+      })),
+      botao('Guardar a capa', () => { if (c.quando == null) return recado('Escolha a imagem no vídeo.'); if (!(c.texto + c.destaque).trim()) return recado('Escreva o texto da capa.'); A.capas.push(c); A.capa = null; passoA('capas'); }, 'forte'),
+      botao('Desistir desta capa', () => { A.capa = null; passoA('capas'); }, '', { style: 'margin-top:10px' }));
+  },
+  pronto(cab) {
+    const ao = D.acabados.find((a) => a.id === A.id), url = (n) => `/acabado/${A.id}/${n}?v=${Math.floor(ao.quando)}`, baixar = (n, t) => h('a', { className: 'botao forte', style: 'margin:10px 0 24px', href: url(n), download: `${A.nome} ${n}` }, t);
+    return h('div', { className: 'passo' }, cab('Está pronto'), h('div', { className: 'tela alta' }, h('video', { src: url('em-pe.mp4'), controls: true, playsinline: '', preload: 'metadata' })), baixar('em-pe.mp4', 'Baixar em pé'),
+      h('div', { className: 'tela' }, h('video', { src: url('deitado.mp4'), controls: true, playsinline: '', preload: 'metadata' })), baixar('deitado.mp4', 'Baixar deitado'),
+      ao.prontos.filter((n) => n.endsWith('.jpg')).map((n) => h('a', { href: url(n), download: `${A.nome} ${n}`, style: 'display:block;margin-bottom:12px' }, h('img', { src: url(n), alt: `Capa ${n.includes('em-pe') ? 'em pé' : 'deitada'}. Toque para baixar.`, style: `display:block;border-radius:12px;margin:auto;max-width:100%;${n.includes('em-pe') ? 'max-height:56dvh' : ''}` }))),
+      botao('Mudar título e capas', () => passoA('titulo')), botao('Corrigir palavras', () => passoA('palavras'), '', { style: 'margin-top:10px' }),
+      h('div', { className: 'par', style: 'margin-top:10px' }, botao('Voltar', () => { A = null; desenhar(true); }), duasVezes(`ac${A.id}`, 'Apagar', 'Apagar mesmo?', async () => { if (await mandar('apagar-acabado', { id: A.id }, 'Apagado.')) { A = null; desenhar(true); } })));
+  },
+};
+function secaoAcabados() {
+  if (!D.comandar) return [];
+  if (envio) return [h('p', { id: 'envio', className: 'aviso' }, envio)];
+  return [h('h2', { style: 'margin-top:0' }, 'Legenda, vídeo em pé e capa'), D.acabados.length > 0 && h('div', { className: 'escolhas', style: 'margin-bottom:10px' }, D.acabados.map((a) =>
+    h('button', { type: 'button', className: 'escolha', onclick: () => abrirAcabado(a.id) }, h('span', {}, h('strong', {}, a.nome), h('span', { className: 'fraco' }, situacao(a)))))),
+  escolherArquivo('video', 'Enviar um vídeo narrado', D.acabados.length ? '' : 'forte'), h('p', { className: 'fraco', style: 'margin:8px 0 24px' }, 'Ou abra um vídeo pronto aqui embaixo e toque em Pôr legenda.')];
+}
+
 // ---- vídeos ----
 function videos() {
+  if (A) return acabado();
   const v = D.videos.find((x) => x.id === aberto);
   if (v) {
     return h('div', { className: 'passo' }, h('div', { className: `tela ${altaDe(v.cena)}` }, h('video', { src: `/video/${v.id}.mp4`, controls: true, playsinline: '', loop: true, poster: v.capa ? `/capa/${v.id}.png` : null })),
       h('h2', {}, nomeCena(v.cena)), h('p', { className: 'fraco' }, `${QUALIDADE[v.qualidade]}, ${espaco(v.tamanho)}, ${quando(v.quando)}`),
       h('a', { className: 'botao forte', href: `/video/${v.id}.mp4`, download: `${v.cena}.mp4` }, 'Baixar'),
+      D.comandar && botao('Pôr legenda e fazer em pé', async () => { const x = await mandar('acabado-novo', { video: v.id }); if (x) abrirAcabado(x.id); }, '', { style: 'margin-top:10px' }),
       D.comandar && v.qualidade === 'previa' && D.cenas.some((c) => c.id === v.cena) && botao('Gostei, fazer a versão final', () => mandar('pedir', { cena: v.cena, qualidade: 'final' }, 'Entrou na fila.'), '', { style: 'margin-top:10px' }),
       h('div', { className: 'par', style: 'margin-top:10px' }, botao('Voltar', () => { aberto = null; desenhar(true); }),
         D.comandar && duasVezes(`video${v.id}`, 'Apagar', 'Apagar mesmo?', async () => { if (await mandar('apagar-video', { id: v.id }, 'Vídeo apagado.')) { aberto = null; desenhar(true); } })));
   }
-  if (!D.videos.length) return h('div', { className: 'passo' }, h('h2', {}, 'Nenhum vídeo pronto ainda'), h('p', { className: 'fraco' }, 'Eles aparecem aqui quando terminam.'));
-  return h('div', { className: 'grade' }, D.videos.map((x) => h('button', { type: 'button', className: 'cartao', onclick: () => { aberto = x.id; desenhar(true); } },
-    foto(x.capa ? `/capa/${x.id}.png` : capaDe(x.cena)), h('strong', {}, nomeCena(x.cena)), h('span', { className: 'fraco' }, `${QUALIDADE[x.qualidade]}, ${quando(x.quando)}`))));
+  if (!D.videos.length) return h('div', { className: 'passo' }, secaoAcabados(), h('h2', {}, 'Nenhum vídeo renderizado ainda'), h('p', { className: 'fraco' }, 'Eles aparecem aqui quando terminam.'));
+  return h('div', {}, secaoAcabados(), h('h2', { style: 'margin-top:0' }, 'Vídeos renderizados'), h('div', { className: 'grade' }, D.videos.map((x) => h('button', { type: 'button', className: 'cartao', onclick: () => { aberto = x.id; desenhar(true); } },
+    foto(x.capa ? `/capa/${x.id}.png` : capaDe(x.cena)), h('strong', {}, nomeCena(x.cena)), h('span', { className: 'fraco' }, `${QUALIDADE[x.qualidade]}, ${quando(x.quando)}`)))));
 }
 
 // ---- notebook ----
-function andando(m) { return m.visto && D.agora - m.visto < 60 && ['montando', 'renderizando', 'juntando'].includes(m.estado); }
+function andando(m) { return m.visto && D.agora - m.visto < 60 && ATIVOS.includes(m.estado); }
 function fazendo(m) {
   if (!m.visto) return 'Ligado ao painel, ainda sem trabalho';
-  if (['montando', 'renderizando', 'juntando'].includes(m.estado)) {
+  if (ATIVOS.includes(m.estado)) {
     if (!andando(m)) return `Sem notícia há ${tempo(D.agora - m.visto)}`;
-    return { calor: 'Esfriando. Volta sozinho.', bateria: 'Bateria baixa. Ligue na tomada.', pausa: 'Pausado' }[m.segurando] || (m.pausado ? 'Pausa depois desta imagem' : m.estado === 'renderizando' ? 'Renderizando' : m.estado === 'montando' ? 'Montando a cena' : 'Juntando o vídeo');
+    return { calor: 'Esfriando. Volta sozinho.', bateria: 'Bateria baixa. Ligue na tomada.', pausa: 'Pausado' }[m.segurando] || (m.pausado ? 'Pausa depois desta imagem' : m.estado === 'renderizando' ? 'Renderizando' : m.estado === 'montando' ? 'Montando a cena' : ETAPA[m.estado] || 'Juntando o vídeo');
   }
   return `${{ pronto: 'Terminou', erro: 'Deu erro' }[m.estado] || 'Sem trabalho'} às ${quando(m.visto).slice(-5)}`;
 }
@@ -348,7 +491,7 @@ const TELAS = {
   agora: ['Agora', agora, 'M8 5v14l11-7z'], criar: ['Criar', criar, 'M12 5v14M5 12h14'], fila: ['Fila', fila, 'M4 6h16M4 12h16M4 18h10'],
   videos: ['Vídeos', videos, 'M4 5h16v14H4zM4 10h16M9 5v5M15 5v5'], notebook: ['PCs', notebook, 'M5 5h14v10H5zM2 19h20'],
 };
-function ir(nova) { tela = nova; confirmar = ''; if (nova !== 'criar') passo = null; if (nova !== 'videos') aberto = null; desenhar(true); scrollTo(0, 0); }
+function ir(nova) { const antes = tela; tela = nova; confirmar = ''; if (nova !== 'criar') passo = null; if (nova !== 'videos') aberto = null; if (nova !== 'videos' || antes === 'videos') { A = null; aberto = null; } desenhar(true); scrollTo(0, 0); }
 function menu() {
   const n = D.fila.filter((i) => i.estado === 'espera').length;
   $('menu').replaceChildren(...Object.entries(TELAS).map(([id, [nome, , icone]]) => {
@@ -357,10 +500,14 @@ function menu() {
   }));
 }
 function desenhar(forcar) {
+  if (A) { // a etapa que rodava terminou: abre o passo seguinte
+    const agoraA = D.acabados.find((a) => a.id === A.id), andava = A.andava; A.andava = ['espera', 'rodando'].includes(agoraA?.fila?.estado);
+    if (andava && !A.andava && agoraA && agoraA.fila?.estado !== 'erro') abrirAcabado(A.id);
+  }
   const etapa = Number(memoria.ler('estudio-inicio') || 0), novo = D.comandar && etapa < boasVindas.length;
   // Só redesenha quando algo da tela mudou: assim o vídeo não recomeça e o texto digitado não some.
   const p = D.progresso, usa = { agora: [p.estado, p.vivo, p.quadro, p.feitos, p.segurando, p.por_quadro, D.ajustes, D.fila.map((i) => i.estado)], criar: [passo?.tipo === 'qualidade' || !passo ? [D.cenas, D.videos.length] : 0],
-    fila: [D.fila, D.ajustes], videos: [aberto ? D.videos.some((v) => v.id === aberto) : D.videos], notebook: [{ ...D.medida, quando: 0 }, D.ajustes, D.aparelhos, D.codigo, D.maquinas.map((m) => [{ ...m, visto: 0 }, fazendo(m)])] }[tela];
+    fila: [D.fila, D.ajustes], videos: [A ? [A.id, D.acabados.find((a) => a.id === A.id)?.fila, D.progresso.acabado === A.id && [D.progresso.estado, D.progresso.segurando], D.ajustes.pausado] : aberto ? D.videos.some((v) => v.id === aberto) : [D.videos, D.acabados]], notebook: [{ ...D.medida, quando: 0 }, D.ajustes, D.aparelhos, D.codigo, D.maquinas.map((m) => [{ ...m, visto: 0 }, fazendo(m)])] }[tela];
   const chave = JSON.stringify([tela, novo && etapa, usa, novo && D.ajustes]);
   // Os outros PCs mudam a toda hora: atualizam à parte, para não reiniciar o vídeo que está tocando.
   if (!forcar && chave === desenho) { if ($('ajuda')) $('ajuda').replaceChildren(...ajudando().flat(9)); return; }
