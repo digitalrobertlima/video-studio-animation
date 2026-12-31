@@ -52,6 +52,8 @@ A ordem é um caminho, não um trilho: pule, junte ou inverta quando a ideia ped
 Antes de mostrar qualquer coisa, abra o arquivo e veja você mesmo. Relato do agente não é prova.
 - Texto: bate com o cérebro? Tem afirmação sem fonte? Soa como o dono falando?
 - Vídeo: tire quadros com o ffmpeg e compare com `equipe/regua-visual.md` e, na série Siga o dinheiro, com `equipe/direcao-de-arte.md`. Falhou num ponto do "Sempre"? Devolva ao Animador dizendo qual. Quebrou o resto com um bom motivo? Ótimo.
+- Números: conte as peças na tela e compare com a fala e com a fonte.
+- História: leia só as falas, em sequência. Cada cena nasce da anterior?
 - Em toda peça: daqui a três anos ela ainda serve? O que ela tem que as três últimas não tinham? Diga a resposta ao dono em uma linha. Sem resposta boa, devolva ao Estrategista.
 - Depois de duas devoluções sem melhora, pare e mostre ao dono o que travou.
 

@@ -20,7 +20,7 @@ No HyperFrames, use sempre `HYPERFRAMES_NO_TELEMETRY=1`. Bibliotecas e letras fi
 - O borrão multiplica o tempo: são 5 desenhos por quadro. Nas provas, use `--sub 1` no `mapa.mjs`: sai sem borrão e uns quatro vezes mais rápido. No deitado, misture cenas fortes, médias e leves; os tempos medidos estão em `equipe/direcao-de-arte.md`.
 
 ## Passo a passo
-1. `cenas.md`: para cada frase, o objeto, o que muda nele, como a cena vira a próxima, a câmera e a técnica da régua. Marque as cenas fortes.
+1. `cenas.md`: para cada frase, o objeto, de onde ele sai, quantos são, o que muda nele, como a cena vira a próxima, a câmera e a técnica da régua. Marque as cenas fortes.
 2. A imagem segue a voz. Use os tempos da narração (`tempos.json` ou `palavras.json`), não um chute.
 3. Monte as três cenas mais difíceis primeiro. Tire quadros de cada uma, **olhe as imagens** e corrija antes de seguir.
 4. Entregue esses quadros ao Diretor. O render inteiro só depois do ok.

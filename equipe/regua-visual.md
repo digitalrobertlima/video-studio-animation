@@ -8,6 +8,12 @@ São só três. Uma cena que falha aqui volta, por mais bonita que esteja.
 2. **Sem som:** quem só olha entende a ideia.
 3. **Cor com função:** a cor de destaque aparece só no que importa naquela hora. Se está em tudo, não destaca nada.
 
+## Clareza na prática
+Vieram de correções do dono e valem para qualquer vídeo.
+- **O número é contado na tela.** De cada 100 reais, 13 voltam: vão 100 moedas e voltam 13. Conte as peças no quadro antes de entregar. Número grande demais para contar: diga na tela quanto vale cada peça.
+- **Cada coisa sai de onde nasce.** A mensagem sai do celular, a voz sai da boca, o dinheiro sai da conta. Nada aparece solto no meio da cena nem cobre o rosto de alguém.
+- **Símbolo que qualquer um reconhece.** Uma conta é um cofre. O leigo não decifra caixa, ponto ou linha. Símbolo novo é bem-vindo, se passar no teste de um segundo.
+
 ## Ponto de partida
 Costuma funcionar. Pode quebrar quando a ideia pedir: escreva o motivo em uma linha e mostre o quadro.
 - **Ritmo:** no vídeo em pé, imagem nova a cada 2 segundos, em média. No deitado, o ritmo varia: acelera na tensão e para na hora de entender.
