@@ -2,3 +2,5 @@ saida/
 __pycache__/
 *.blend1
 specs/meus/
+client_secret*.json
+autorizacao.json
