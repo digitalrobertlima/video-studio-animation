@@ -27,16 +27,18 @@ import webbrowser
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
+import acabados
 import criar
+import postar
 import saude
 
 PORTA = 8765
 VERSAO = "2"
 PARADO = 2 * 3600
 RAIZ = Path(__file__).resolve().parent.parent
-ATIVOS = ("montando", "renderizando", "juntando")
+ATIVOS = ("montando", "renderizando", "juntando", "esperando", "baixando", "ouvindo", "acabando")
 QUALIDADES = {"previa": "previa rapida", "final": "final"}
 
 
@@ -179,6 +181,8 @@ class Estudio:
         for item in self.fila:
             if item["estado"] == "rodando":  # a janela fechou no meio: volta para a fila e continua do quadro que faltou
                 item["estado"] = "espera"
+        self.acabados = acabados.Acabados(pasta)
+        self.postagens = postar.Postagens(self.acabados)
         self.guardar()
 
     def guardar(self):
@@ -243,6 +247,73 @@ class Estudio:
             self.guardar()
             return item["id"]
 
+    def pedir_acabamento(self, qual, etapa):
+        """Ouvir e acabar levam pouco tempo: passam na frente. O render que estava rodando volta em seguida, do quadro que faltou."""
+        with self.trava:
+            ficha = self.acabados.ficha(qual)
+            if any(i.get("acabado") == qual and i["estado"] in ("espera", "rodando") for i in self.fila):
+                raise Recusa("Este vídeo já está na fila.")
+            if self.postagens.ocupado(qual):
+                raise Recusa("Este vídeo está subindo para o YouTube. Espere terminar.")
+            self.dar_a_vez()
+            if self.processo and not self.atual.get("acabado"):
+                item = self.atual
+                self.encerrar()
+                self.atual, item["estado"] = None, "espera"
+            self.fila = [i for i in self.fila if i.get("acabado") != qual]  # sai o erro da tentativa anterior
+            na_frente = next((n for n, i in enumerate(self.fila) if i["estado"] == "espera" and not i.get("acabado")), len(self.fila))
+            self.fila.insert(na_frente, {"id": secrets.token_hex(4), "cena": ficha["nome"], "acabado": qual, "etapa": etapa, "qualidade": None, "fps": None,
+                                         "estado": "espera", "sozinho": False, "quando": time.time()})
+            self.guardar()
+
+    def parado(self, qual):
+        """Confere que o acabamento existe e que nada está mexendo nele agora."""
+        self.acabados.pasta(qual)
+        if any(i.get("acabado") == qual and i["estado"] in ("espera", "rodando") for i in self.fila):
+            raise Recusa("Este vídeo está sendo trabalhado agora. Espere terminar.")
+        if self.postagens.ocupado(qual):
+            raise Recusa("Este vídeo está subindo para o YouTube. Espere terminar.")
+
+    def postar(self, d, fazer):
+        with self.trava:
+            self.parado(d.get("id"))
+        return fazer(d)
+
+    def parar_postagem(self, qual):
+        self.acabados.pasta(qual)
+        self.postagens.parar(qual)
+
+    def novo_acabamento(self, video):
+        origem = self.pasta_do_video(video)
+        v = next(x for x in self.videos() if x["id"] == video)
+        nome = re.sub(r"^meu-|-\d{4}-\d{6}$", "", v["cena"]).replace("-", " ")
+        return {"id": self.acabados.do_painel(origem / "video.mp4", nome[:1].upper() + nome[1:], v["cena"])}
+
+    def ouvir(self, d):
+        with self.trava:
+            self.parado(d.get("id"))
+            self.acabados.preparar_escuta(d["id"], d.get("roteiro", ""))
+            self.pedir_acabamento(d["id"], "ouvir")
+
+    def acabar(self, d):
+        with self.trava:
+            self.parado(d.get("id"))
+            self.acabados.preparar_final(d["id"], d)
+            self.postagens.esquecer_versoes(d["id"])
+            self.pedir_acabamento(d["id"], "acabar")
+
+    def corrigir(self, d):
+        with self.trava:
+            self.parado(d.get("id"))
+            self.acabados.corrigir(d["id"], d.get("palavras"))
+
+    def apagar_acabado(self, qual):
+        with self.trava:
+            self.parado(qual)
+            self.acabados.apagar(qual)
+            self.fila = [i for i in self.fila if i.get("acabado") != qual]
+            self.guardar()
+
     def dar_a_vez(self):
         """O que o painel inventou de fazer sozinho sai da frente de um pedido seu. Os quadros prontos ficam guardados."""
         if self.processo and self.atual["sozinho"]:
@@ -257,6 +328,8 @@ class Estudio:
                 raise Recusa("Esse pedido já saiu da fila.", 404)
             if acao == "repetir" and item["estado"] in ("erro", "parado"):
                 self.fila.remove(item)
+                if item.get("acabado"):
+                    return self.pedir_acabamento(item["acabado"], item["etapa"])
                 return self.pedir(item["cena"], item["qualidade"], item["fps"])
             if item["estado"] == "rodando":
                 raise Recusa("Esse já está rodando. Para parar, use a tela Agora.")
@@ -309,15 +382,16 @@ class Estudio:
     def comecar(self, item):
         saida = self.pasta / "saida-do-painel"
         env = {k: v for k, v in os.environ.items() if not k.startswith("ESTUDIO_") or k in ("ESTUDIO_BASH",)}
-        env.update(ESTUDIO_PEDIDO=item["id"], ESTUDIO_PAINEL="0", ESTUDIO_QUALIDADE=QUALIDADES[item["qualidade"]], ESTUDIO_TRABALHO=str(self.pasta))
-        comando = [sys.executable, str(RAIZ / "scripts" / "estudio.py"), "--spec", str(self.cenas()[item["cena"]]["arquivo"]), "--saida", str(saida)]
+        env.update(ESTUDIO_PEDIDO=item["id"], ESTUDIO_PAINEL="0", ESTUDIO_QUALIDADE=QUALIDADES.get(item["qualidade"], ""), ESTUDIO_TRABALHO=str(self.pasta))
+        comando = [sys.executable, str(RAIZ / "scripts" / "estudio.py"), "--spec", str(self.cenas()[item["cena"]]["arquivo"]), "--saida", str(saida)] if not item.get("acabado") else [
+            sys.executable, str(RAIZ / "scripts" / "finalizar.py"), item["etapa"], str(self.acabados.pasta(item["acabado"])), str(saida)]
         if item["fps"]:
             comando += ["--fps", str(item["fps"])]
         self.processo = subprocess.Popen(comando, cwd=self.pasta, env=env, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                          **({} if os.name == "nt" else {"start_new_session": True}))
         self.atual, item["estado"], item["inicio"] = item, "rodando", time.time()
         self.guardar()
-        print(f"[painel] começou: {item['cena']} ({item['qualidade']})", flush=True)
+        print(f"[painel] começou: {item['cena']} ({item['qualidade'] or item['etapa']})", flush=True)
 
     def inventar(self):
         """Fila vazia e "não ficar parado" ligado: faz a versão final do que ainda não tem. Cada uma, uma vez só."""
@@ -365,7 +439,7 @@ class Estudio:
                 self.inventar()
                 espera = [i for i in self.fila if i["estado"] == "espera"]
             for item in espera:
-                if item["cena"] in self.cenas():
+                if item.get("acabado") or item["cena"] in self.cenas():
                     return self.comecar(item)
                 item.update(estado="erro", erro="A cena foi apagada.", fim=agora)
                 self.guardar()
@@ -427,13 +501,16 @@ class Estudio:
     def tudo(self):
         with self.trava:
             fila = [dict(i) for i in self.fila]
+        fila_por_acabado = {i["acabado"]: i for i in fila if i.get("acabado")}
+        feitos = [{**a, "youtube": self.postagens.lidas(a["id"]), "fila": {k: fila_por_acabado[a["id"]].get(k) for k in ("estado", "etapa", "erro")} if a["id"] in fila_por_acabado else None}
+                  for a in self.acabados.lista()]
         videos = self.videos()
         cenas = []
         for c in self.cenas().values():
             capa = next((v["id"] for v in videos if v["cena"] == c["id"] and v["capa"]), None)
             cenas.append({**{k: v for k, v in c.items() if k != "arquivo"}, "capa": f"/capa/{capa}.png" if capa else
                           f"/cena/{c['id']}.jpg" if (RAIZ / "docs" / f"{c['id']}.jpg").is_file() else None})
-        return {"agora": time.time(), "comandar": self.comandar, "progresso": self.progresso(), "fila": fila, "videos": videos[:100], "cenas": cenas,
+        return {"agora": time.time(), "comandar": self.comandar, "progresso": self.progresso(), "fila": fila, "videos": videos[:100], "acabados": feitos, "maior": acabados.MAIOR, "cenas": cenas,
                 "medida": self.medida, "ajustes": saude.ajustes(self.pasta), "ritmos": saude.RITMOS, "endereco": f"http://{endereco()}:{PORTA}"}
 
 
@@ -464,6 +541,16 @@ ACOES = {
     "colar": (lambda e, d: {"cena": criar.da_ia(d.get("texto"))}, False),
     "apagar-cena": (lambda e, d: e.apagar_cena(d.get("id")), False),
     "apagar-video": (lambda e, d: e.apagar_video(d.get("id")), False),
+    "acabado-novo": (lambda e, d: e.novo_acabamento(d.get("video")), False),
+    "ouvir": (lambda e, d: e.ouvir(d), False),
+    "palavras": (lambda e, d: e.corrigir(d), False),
+    "acabar": (lambda e, d: e.acabar(d), False),
+    "apagar-acabado": (lambda e, d: e.apagar_acabado(d.get("id")), False),
+    "youtube-conta": (lambda e, d: e.postagens.conta(), False),
+    "youtube-capas": (lambda e, d: e.postar(d, e.postagens.fazer_capas), False),
+    "youtube-conferir": (lambda e, d: e.postar(d, e.postagens.conferir), False),
+    "youtube-enviar": (lambda e, d: e.postar(d, e.postagens.enviar), False),
+    "youtube-parar": (lambda e, d: e.parar_postagem(d.get("id")), False),
     "limpar": (lambda e, d: e.limpar_quadros(), False),
 }
 
@@ -476,12 +563,12 @@ class Pagina(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
-    def responder(self, corpo, tipo="application/json", codigo=200, **extra):
+    def responder(self, corpo, tipo="application/json", codigo=200, tamanho=None, **extra):
         if not isinstance(corpo, bytes):
             corpo = json.dumps(corpo).encode()
         self.send_response(codigo)
         self.send_header("Content-Type", tipo)
-        self.send_header("Content-Length", str(len(corpo)))
+        self.send_header("Content-Length", str(len(corpo) if tamanho is None else tamanho))
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Referrer-Policy", "no-referrer")
@@ -498,11 +585,14 @@ class Pagina(BaseHTTPRequestHandler):
         fim = min(int(m[2]) if m and m[2] else total - 1, total - 1)
         if ini > fim:
             return self.responder(b"", "video/mp4", 416, Content_Range=f"bytes */{total}")
-        with open(arquivo, "rb") as f:
-            f.seek(ini)
-            dados = f.read(fim - ini + 1)
         extra = {"Content_Range": f"bytes {ini}-{fim}/{total}"} if m else {}
-        self.responder(dados, "video/mp4", 206 if m else 200, Accept_Ranges="bytes", **extra)
+        falta = fim - ini + 1
+        with open(arquivo, "rb") as f:  # aos poucos: um vídeo enviado do celular pode ter 2 GB
+            f.seek(ini)
+            self.responder(b"", "video/mp4", 206 if m else 200, tamanho=falta, Accept_Ranges="bytes", **extra)
+            while falta and (pedaco := f.read(min(falta, 1 << 20))):
+                self.wfile.write(pedaco)
+                falta -= len(pedaco)
 
     def conferir(self):
         """Só rede local, e só pelo número do computador: um site na internet não consegue se passar por este endereço."""
@@ -545,6 +635,15 @@ class Pagina(BaseHTTPRequestHandler):
             return self.responder(corpo)
         if caminho == "/prompt.txt":
             return self.arquivo(RAIZ / "PROMPT-IA.md", "text/plain; charset=utf-8")
+        m = re.fullmatch(r"/acabado/([0-9a-f]{8})/([\w-]+\.(?:mp4|jpg|json))", caminho, re.A)
+        if m:
+            try:
+                if m[2] == "tudo.json":
+                    return self.responder({**self.estudio.acabados.detalhe(m[1]), "youtube": self.estudio.postagens.detalhe(m[1])})
+                onde = self.estudio.acabados.arquivo(m[1], m[2])
+            except criar.Recusado:
+                onde = None
+            return self.arquivo(onde, "image/jpeg" if m[2].endswith("jpg") else None) if onde else self.responder(b"", "text/plain", 404)
         # Só estes arquivos saem daqui, e o nome não aceita barras nem "..".
         m = re.fullmatch(r"/(quadro|capa|video|cena)/([\w-]+)(?:/(\d{5}))?\.(png|mp4|jpg)", caminho, re.A)
         pasta = self.estudio.pasta
@@ -557,8 +656,31 @@ class Pagina(BaseHTTPRequestHandler):
     def arquivo(self, caminho, tipo):
         try:
             return self.responder(caminho.read_bytes(), tipo) if tipo else self.video(caminho)
-        except OSError:
+        except (FileNotFoundError, PermissionError):
             self.responder(b"", "text/plain", 404)
+
+    def receber(self):
+        """Um vídeo ou uma voz que vem do celular. Vai direto para o disco, sem passar inteiro pela memória."""
+        self.close_connection = True  # se algo for recusado, o resto do arquivo não é lido
+        try:
+            if not self.dono():
+                raise Recusa("Digite o código.", 401)
+            if not self.estudio.comandar:
+                raise Recusa("Para isso, abra o ligar.cmd no computador.", 409)
+            partes = urlsplit(self.path)
+            dados = {k: v[0] for k, v in parse_qs(partes.query).items()}
+            tipo, tamanho = partes.path.removeprefix("/enviar/"), self.headers.get("Content-Length", "")
+            if tipo == "voz":
+                self.estudio.parado(dados.get("id"))
+            qual = self.estudio.acabados.receber(tipo, dados.get("id"), dados.get("nome", ""), int(tamanho) if tamanho.isdecimal() else 0, self.rfile.read)
+            return self.responder({"ok": True, "id": qual})
+        except Recusa as r:
+            return self.responder({"erro": str(r)}, codigo=r.codigo)
+        except criar.Recusado as r:
+            return self.responder({"erro": str(r)}, codigo=400)
+        except OSError as erro:
+            print(f"[painel] envio: {type(erro).__name__}: {erro}", flush=True)
+            return self.responder({"erro": "O envio não terminou. Tente de novo."}, codigo=500)
 
     def do_POST(self):
         # O cabeçalho próprio e a origem impedem que outro site, aberto no mesmo navegador, mande ordens para cá.
@@ -566,6 +688,8 @@ class Pagina(BaseHTTPRequestHandler):
         if not self.conferir() or self.headers.get("X-Estudio") != "1" or origem and origem != f"http://{self.headers.get('Host')}":
             self.close_connection = True
             return self.responder({"erro": "Pedido recusado."}, codigo=403)
+        if self.path.startswith("/enviar/"):
+            return self.receber()
         try:
             tamanho = int(self.headers.get("Content-Length", ""))
             if not 0 <= tamanho <= 500_000:
@@ -614,6 +738,10 @@ class Pagina(BaseHTTPRequestHandler):
 class Servidor(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = os.name != "nt"  # no Windows isso deixaria dois programas na mesma porta
+
+    def handle_error(self, *quem):
+        if not isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):  # o celular trocar de tela no meio de um vídeo é normal
+            super().handle_error(*quem)
 
 
 def mostrar_codigo(portaria):

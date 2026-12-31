@@ -77,6 +77,37 @@ Nos outros dias, é só abrir `ligar.cmd`, na pasta `estudio`. Ele busca a vers�
 - O celular só consegue pedir uma [lista fechada de ações](scripts/painel.py). Não existe campo para comando, e uma cena colada é só dado: não aponta para arquivos nem vira código.
 - A conversa entre celular e computador não é criptografada (`http`). Use só na sua Wi-Fi, nunca numa rede pública, e não abra a porta 8765 no roteador.
 
+### Legenda, vídeo em pé e capas pelo celular
+
+![Conferir as palavras, escolher o título, montar a capa e o resultado](docs/telas/painel-acabamento.jpg)
+
+Na tela **Vídeos**, envie um vídeo narrado ou abra um que o estúdio já fez. O painel leva um passo de cada vez:
+
+1. Cole o roteiro, se tiver. Os episódios do repositório já vêm preenchidos.
+2. Escolha de onde vem a voz: o som do próprio vídeo ou uma gravação só da voz, com o mesmo tempo dele.
+3. Confira as palavras. Onde a fala saiu diferente do roteiro, o painel avisa. Toque numa palavra para corrigir.
+4. Escolha o título, o estilo, o lado da imagem e até duas capas.
+
+Saem o vídeo deitado, o vídeo em pé e as capas, prontos para baixar. Este trabalho passa na frente dos renders, e o render interrompido volta do quadro que faltou.
+
+Na primeira vez, o computador baixa o reconhecedor de fala (perto de 1 GB em disco, com o modelo). Ele fica em `estudio-video/ouvido`, e apagar essa pasta desfaz a instalação. A voz é ouvida no próprio computador. O vídeo, a voz e as palavras ficam em `estudio-video/acabados`, fora do repositório.
+
+### Postar no YouTube pelo celular
+
+![Escolher o vídeo, escrever os textos, conferir tudo, acompanhar o envio e abrir no YouTube Studio](docs/telas/painel-youtube.jpg)
+
+_Simulação com um YouTube de mentira._
+
+Em **Vídeos**, abra um vídeo e toque em **Postar no YouTube**. O painel vê se a conta está ligada, pergunta o vídeo, os textos, se é feito para crianças e a capa, e mostra tudo junto antes de enviar. Só o toque em **Enviar para o YouTube** manda alguma coisa.
+
+![Os textos já preenchidos, duas capas para escolher, a troca do texto da capa e a conferência](docs/telas/painel-sugestoes.jpg)
+
+Título, descrição, palavras de busca e duas capas **já vêm prontos**, e você muda o que quiser. Nas cenas do repositório, eles saem de [`cenas/ideias/`](cenas/ideias): ponha ali um arquivo com o nome da cena. Nos outros vídeos, saem do que é falado; se o painel ainda não ouviu o vídeo, ele oferece ouvir. Também dá para copiar um pedido, colar na IA que você usa e trazer a resposta. As imagens das capas são do próprio vídeo.
+
+O vídeo sobe **sempre como privado**. Quem publica ou agenda é você, no YouTube Studio, e o painel dá o link. O envio não usa a placa de vídeo, então não interrompe os renders. Se a internet cair ou a janela fechar, toque em **Continuar o envio**.
+
+A conta é ligada uma vez só, no computador: [passo a passo](docs/youtube.md). O celular nunca recebe a autorização.
+
 ### Vários computadores
 
 ![Dois computadores ajudando, na tela Agora e na tela PCs](docs/telas/painel-varios-pcs.jpg)
@@ -106,6 +137,23 @@ O GitHub pode mandar o trabalho para o seu computador, por um programa chamado r
 Para renderizar, no privado: **Actions > Renderizar animação > Run workflow**. O MP4 fica nos artifacts da execução por 14 dias. Se falhar, a página mostra o erro e o artifact traz `erro.txt` com o traceback completo.
 
 Deixe o computador na tomada e sem suspender durante o render. O que entrar na `main` daqui roda no computador do runner, então leia cada PR antes de aceitar.
+
+## A equipe de 12 agentes
+
+![Você fala com o Diretor, que distribui para onze especialistas e para em quatro pontos para o seu ok](docs/equipe.jpg)
+
+Doze cargos para fazer um vídeo do começo ao fim, dentro do Claude Code. Você fala com o Diretor; ele pergunta, mostra o plano, distribui e confere.
+
+1. Abra a pasta do estúdio no Claude Code, no aplicativo de computador ou no terminal.
+2. Escreva `/equipe` e o seu pedido: `/equipe um vídeo de 60 segundos sobre o golpe do Pix`.
+3. Na primeira vez, responda cinco perguntas. As respostas viram o cérebro do canal, que os 12 leem antes de cada peça.
+
+Ele para e espera você em quatro pontos: o ângulo, o roteiro, os quadros de prova e o vídeo final. Ninguém publica, gasta nem envia mensagem por você.
+
+- Os cargos ficam em [`.claude/agents`](.claude/agents), e o Diretor em [`.claude/skills/equipe`](.claude/skills/equipe/SKILL.md). É tudo texto: abra e mude.
+- As [regras](equipe/REGRAS.md) valem para todos, e a [régua visual](equipe/regua-visual.md) ajuda a decidir se uma animação passa, nos dois formatos: em pé de até 60 segundos e deitado de 5 a 10 minutos.
+- O cérebro, os trabalhos e os modelos aprovados ficam só no seu computador.
+- Animação no navegador não precisa de placa de vídeo. Precisa de [Node 22.19 ou mais novo](https://nodejs.org), ffmpeg e [HyperFrames](https://github.com/heygen-com/hyperframes) (Apache 2.0). Peça ao Técnico para instalar.
 
 ## Criar uma cena com IA
 
@@ -222,7 +270,7 @@ As letras são livres para uso comercial (licença OFL, em `fontes/`): [Nunito](
 
 ![Terminal com a conferência e o envio, que termina em "enviado como privado"](docs/telas/envio-youtube.jpg)
 
-`python scripts/enviar.py FICHA.json video.mp4 --capa capa.jpg` confere título, descrição e capa. Com `--enviar` no fim, sobe como privado, e você agenda no YouTube Studio. A autorização é feita por você no seu PC e fica fora deste projeto: veja o [passo a passo](docs/youtube.md).
+`python scripts/enviar.py FICHA.json video.mp4 --capa capa.jpg` confere título, descrição e capa. Dá para fazer tudo isso [pelo celular](#postar-no-youtube-pelo-celular). Com `--enviar` no fim, sobe como privado, e você agenda no YouTube Studio. A autorização é feita por você no seu PC e fica fora deste projeto: veja o [passo a passo](docs/youtube.md).
 
 ## Siga o dinheiro: a série de perseguição
 

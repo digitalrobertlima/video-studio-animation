@@ -1,0 +1,27 @@
+{
+  "titulos": [
+    "O que acontece quando você envia um Bitcoin?",
+    "Seu dinheiro vira luz: a viagem de um Bitcoin",
+    "Entrei na internet com um Bitcoin"
+  ],
+  "descricao": "Você aperta enviar, e o seu dinheiro vira luz. Viaje junto com ele: por dentro da fibra, pelos computadores que conferem e até o bloco que ninguém consegue mudar sem todo mundo ver.\n\nVídeo educativo. Não é recomendação de investimento.",
+  "tags": [
+    "bitcoin",
+    "como funciona o bitcoin",
+    "blockchain",
+    "mineração de bitcoin",
+    "bitcoin para iniciantes"
+  ],
+  "capas": [
+    {
+      "texto": "Seu dinheiro",
+      "destaque": "vira luz",
+      "quando": 2.0
+    },
+    {
+      "texto": "E se alguém",
+      "destaque": "mexer?",
+      "quando": 41.0
+    }
+  ]
+}
