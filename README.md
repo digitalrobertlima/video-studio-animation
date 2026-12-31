@@ -218,6 +218,12 @@ O título e as capas têm dois estilos, no campo `estilo`: `folha` (papel de cad
 
 As letras são livres para uso comercial (licença OFL, em `fontes/`): [Nunito](https://github.com/googlefonts/nunito) na legenda, Caveat Brush e Lilita One nos títulos. Não publique a voz nem o `palavras.json` de uma gravação sua neste repositório, que é aberto.
 
+### Envio ao YouTube, sempre como privado
+
+![Terminal com a conferência e o envio, que termina em "enviado como privado"](docs/telas/envio-youtube.jpg)
+
+`python scripts/enviar.py FICHA.json video.mp4 --capa capa.jpg` confere título, descrição e capa. Com `--enviar` no fim, sobe como privado, e você agenda no YouTube Studio. A autorização é feita por você no seu PC e fica fora deste projeto: veja o [passo a passo](docs/youtube.md).
+
 ## Narração e trilha
 
 O roteiro fica em [`cenas/bitcoin-roteiro.json`](cenas/bitcoin-roteiro.json). A voz sai primeiro, e as imagens seguem os tempos dela.
