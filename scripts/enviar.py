@@ -388,6 +388,7 @@ def main():
     p.add_argument("--enviar", action="store_true")
     p.add_argument("--entrar", metavar="ARQUIVO.json")
     p.add_argument("--sair", action="store_true")
+    p.add_argument("--de-novo", action="store_true", help="envia mesmo que este vídeo já tenha subido; o de antes continua no canal")
     p.add_argument("--conta", action="store_true", help="diz se este PC está autorizado")
     a = p.parse_args()
     if a.entrar:
@@ -413,7 +414,7 @@ def main():
         parar("o vídeo precisa ser .mp4")
     marca = digital(a.video)
     feito = ler("enviados.json", {}).get(marca)
-    if feito:
+    if feito and not a.de_novo:
         return print(f"[youtube] este vídeo já subiu em {feito['quando']}: https://studio.youtube.com/video/{feito['id']}/edit. Nada foi enviado.")
     print(f"[youtube] título: {pedido['snippet']['title']}\n[youtube] vídeo: {a.video.name}, {a.video.stat().st_size / 1e6:.1f} MB\n"
           f"[youtube] capa: {a.capa.name if a.capa else 'nenhuma'}\n[youtube] vai subir como PRIVADO. Feito para crianças: {'sim' if pedido['status']['selfDeclaredMadeForKids'] else 'não'}")

@@ -100,6 +100,10 @@ _Simulação com um YouTube de mentira._
 
 Em **Vídeos**, abra um vídeo e toque em **Postar no YouTube**. O painel vê se a conta está ligada, pergunta o vídeo, os textos, se é feito para crianças e a capa, e mostra tudo junto antes de enviar. Só o toque em **Enviar para o YouTube** manda alguma coisa.
 
+![Os textos já preenchidos, duas capas para escolher, a troca do texto da capa e a conferência](docs/telas/painel-sugestoes.jpg)
+
+Título, descrição, palavras de busca e duas capas **já vêm prontos**, e você muda o que quiser. Nas cenas do repositório, eles saem de [`cenas/ideias/`](cenas/ideias): ponha ali um arquivo com o nome da cena. Nos outros vídeos, saem do que é falado; se o painel ainda não ouviu o vídeo, ele oferece ouvir. Também dá para copiar um pedido, colar na IA que você usa e trazer a resposta. As imagens das capas são do próprio vídeo.
+
 O vídeo sobe **sempre como privado**. Quem publica ou agenda é você, no YouTube Studio, e o painel dá o link. O envio não usa a placa de vídeo, então não interrompe os renders. Se a internet cair ou a janela fechar, toque em **Continuar o envio**.
 
 A conta é ligada uma vez só, no computador: [passo a passo](docs/youtube.md). O celular nunca recebe a autorização.

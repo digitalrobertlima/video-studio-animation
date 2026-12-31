@@ -128,9 +128,9 @@ const memoria = { ler: (k) => { try { return localStorage.getItem(k); } catch { 
 let D = null, tela = 'agora', passo = null, falhas = 0, desenho = '', aberto = null, confirmar = '', ajustando = null, comoLigar = false, A = null, envio = '';
 
 function recado(texto) { $('recado').textContent = texto; $('recado').hidden = false; clearTimeout(recado.t); recado.t = setTimeout(() => { $('recado').hidden = true; }, 4500); }
-async function mandar(acao, dados = {}, dito) {
+async function mandar(acao, dados = {}, dito, prazo = 30000) {
   try {
-    const r = await fetch(`/api/${acao}`, { method: 'POST', headers: { 'X-Estudio': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(dados), signal: AbortSignal.timeout(30000) });
+    const r = await fetch(`/api/${acao}`, { method: 'POST', headers: { 'X-Estudio': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(dados), signal: AbortSignal.timeout(prazo) });
     const c = await r.json();
     if (!r.ok) { recado(c.erro); return null; }
     $('recado').hidden = true; if (dito) recado(dito);
@@ -272,8 +272,11 @@ function criar() {
     c.minha && h('div', { style: 'margin-top:24px' }, duasVezes(`cena${c.id}`, 'Apagar esta cena', 'Apagar mesmo?', async () => { if (await mandar('apagar-cena', { id: c.id }, 'Cena apagada.')) { passo = null; desenhar(true); } })), voltar(null));
 }
 async function copiarInstrucoes() {
+  try { copiar(await (await fetch('/prompt.txt')).text()); } catch { recado('Não consegui copiar agora.'); }
+}
+function copiar(t) {
   try {
-    const t = await (await fetch('/prompt.txt')).text(), a = h('textarea', { style: 'position:fixed;top:0;opacity:0', readonly: '' });
+    const a = h('textarea', { style: 'position:fixed;top:0;opacity:0', readonly: '' });
     a.value = t; document.body.append(a); a.select(); a.setSelectionRange(0, t.length);
     const ok = document.execCommand('copy'); a.remove(); // navigator.clipboard só existe em endereço https
     recado(ok ? 'Instruções copiadas. Agora cole na IA.' : 'Não consegui copiar neste navegador.');
@@ -309,7 +312,8 @@ async function abrirAcabado(id, passo) {
     if (!r.ok) throw new Error();
     const d = await r.json(), velho = d.acabamento || {}, partes = (t) => { const m = /^(.*?)\s*\*(.*)\*$/.exec(t || ''); return m ? { texto: m[1], destaque: m[2] } : { texto: t || '', destaque: '' }; };
     const chave = (n) => Object.keys(LADO)[n < 0.4 ? 0 : n > 0.6 ? 2 : 1];
-    A = { ...d, yt: { video: null, ...d.youtube, capa: undefined }, passo: passo || { comeco: 'texto', conferir: 'palavras', titulo: 'titulo', pronto: 'pronto' }[d.estado] || 'texto', textos: d.palavras.map((p) => p.p), titulo: partes(velho.chamada),
+    if (!d.acabamento && d.youtube.capas[0]) { velho.chamada = [d.youtube.capas[0].texto, `*${d.youtube.capas[0].destaque}*`].join(' '); velho.capas = d.youtube.capas.filter((c) => c.quando != null).map((c) => ({ texto: `${c.texto} *${c.destaque}*`, quando: c.quando, lado: 0.5 })); }
+    A = { ...d, yt: { video: null, ...d.youtube, capa: undefined, trocar: 0, feitas: null, deNovo: false }, passo: passo || { comeco: 'texto', conferir: 'palavras', titulo: 'titulo', pronto: 'pronto' }[d.estado] || 'texto', textos: d.palavras.map((p) => p.p), titulo: partes(velho.chamada),
       estilo: velho.estilo, foco: velho.foco ? chave(velho.foco[0][1]) : null, capas: (velho.capas || []).map((c) => ({ ...partes(c.texto), quando: c.quando, lado: chave(c.lado) })) };
     tela = 'videos'; aberto = null; desenhar(true); scrollTo(0, 0);
   } catch { recado('Não consegui abrir agora. Tente de novo.'); }
@@ -452,29 +456,42 @@ const PASSOS_A = {
   ytVideo(cab) {
     const ao = D.acabados.find((a) => a.id === A.id), ha = Object.fromEntries(Object.entries(VIDEO_YT).filter(([n]) => n === 'origem.mp4' || ao.prontos.includes(n)).map(([n, [nome, frase]]) => [n, [nome, ao.youtube[n]?.estado === 'enviado' ? 'Este já foi enviado' : frase]]));
     return h('div', { className: 'passo' }, cab('Qual vídeo vai para o YouTube?', A.conta?.canal ? `Conta ligada. O último envio foi para o canal ${A.conta.canal}.` : 'Conta ligada.'),
-      opcoes(ha, A.yt.video, (video) => { if (video !== A.yt.video) A.yt.capa = undefined; A.yt.video = video; passoA('ytTexto'); }), fecharA());
+      opcoes(ha, A.yt.video, (video) => { if (video !== A.yt.video) { A.yt.capa = undefined; A.yt.feitas = null; } A.yt.video = video; passoA('ytTexto'); }), fecharA());
   },
   ytTexto(cab) {
     const y = A.yt, area = h('textarea', { rows: '6', maxlength: '4500', oninput: (e) => { y.descricao = e.target.value; } }); area.value = y.descricao;
-    return h('form', { className: 'passo', onsubmit: (e) => { e.preventDefault(); if (y.titulo.trim()) passoA('ytPublico'); else recado('Escreva o título.'); } }, cab('O que as pessoas vão ler?'),
-      h('label', {}, 'Título', h('input', { value: y.titulo, maxlength: '100', oninput: (e) => { y.titulo = e.target.value; } })), h('label', {}, 'Descrição', area),
+    return h('form', { className: 'passo', onsubmit: (e) => { e.preventDefault(); if (y.titulo.trim()) passoA('ytPublico'); else recado('Escreva o título.'); } }, cab('O que as pessoas vão ler?', { roteiro: 'Já deixei pronto. Mude o que quiser.', fala: 'Tirei do que é falado no vídeo. Confira.', nome: 'Ainda não sei o que é falado neste vídeo, então só tenho o nome dele.' }[y.de]),
+      h('label', {}, 'Título', h('input', { value: y.titulo, maxlength: '100', oninput: (e) => { y.titulo = e.target.value; } })),
+      y.titulos.some((t) => t !== y.titulo) && h('div', { style: 'margin-bottom:14px' }, h('p', { className: 'fraco', style: 'margin:0 0 6px' }, 'Outras ideias de título'), h('div', { className: 'escolhas' }, y.titulos.filter((t) => t !== y.titulo).map((t) => h('button', { type: 'button', className: 'escolha', style: 'min-height:48px;padding:10px 14px', onclick: () => { y.titulo = t; desenhar(true); } }, t)))),
+      h('label', {}, 'Descrição', area),
       h('label', {}, 'Palavras de busca, separadas por vírgula (se quiser)', h('input', { value: y.tags, maxlength: '480', autocapitalize: 'none', oninput: (e) => { y.tags = e.target.value; } })),
-      h('button', { className: 'botao forte' }, 'Continuar'), botao('Voltar', () => passoA('ytVideo'), '', { style: 'margin-top:10px' }));
+      h('button', { className: 'botao forte' }, 'Continuar'), y.de === 'nome' && botao('Ouvir o vídeo e ter ideias', () => passoA('voz'), '', { style: 'margin-top:10px' }),
+      botao('Pedir ideias melhores a uma IA', () => passoA('ytIa'), '', { style: 'margin-top:10px' }), botao('Voltar', () => passoA('ytVideo'), '', { style: 'margin-top:10px' }));
+  },
+  ytIa(cab) {
+    const campo = h('textarea', { rows: '6', 'aria-label': 'Resposta da IA', placeholder: 'Cole aqui a resposta da IA' });
+    return h('div', { className: 'passo' }, cab('Ideias de uma IA', 'Copie o pedido, cole na IA que você usa e traga a resposta para cá.'), botao('Copiar o pedido', () => copiar(pedidoIa())), h('div', { style: 'height:14px' }), campo,
+      botao('Usar as ideias', () => { if (lerIa(campo.value)) passoA('ytTexto'); else recado('Não achei as ideias nessa resposta. Copie ela inteira.'); }, 'forte'), botao('Voltar', () => passoA('ytTexto'), '', { style: 'margin-top:10px' }));
   },
   ytPublico: (cab) => h('div', { className: 'passo' }, cab('É feito para crianças?', 'O YouTube obriga a dizer. Num vídeo infantil, ele desliga os comentários.'),
-    opcoes({ nao: ['Não', 'Para o público em geral'], sim: ['Sim', 'Feito para crianças'] }, { true: 'sim', false: 'nao' }[A.yt.infantil], (v) => { A.yt.infantil = v === 'sim'; if (capasYt().length) passoA('ytCapa'); else { A.yt.capa = null; conferirYt(); } }),
+    opcoes({ nao: ['Não', 'Para o público em geral'], sim: ['Sim', 'Feito para crianças'] }, { true: 'sim', false: 'nao' }[A.yt.infantil], (v) => { A.yt.infantil = v === 'sim'; passoA('ytCapa'); if (!A.yt.feitas) fazerCapas(); }),
     botao('Voltar', () => passoA('ytTexto'), '', { style: 'margin-top:10px' })),
-  ytCapa: (cab) => h('div', { className: 'passo' }, cab('Qual capa?'), h('div', { className: 'escolhas' }, capasYt().map((n) => h('button', { type: 'button', className: 'escolha', 'aria-pressed': String(A.yt.capa === n), onclick: () => { A.yt.capa = n; conferirYt(); } },
-    h('img', { src: `/acabado/${A.id}/${n}`, alt: `Capa ${n.match(/\d/)[0]}`, style: 'display:block;margin:auto;border-radius:8px;max-width:100%;max-height:34dvh' }))),
+  ytCapa: (cab) => A.fazendo ? h('div', { className: 'passo' }, cab('Fazendo duas capas', 'Leva alguns segundos.'), fecharA()) : h('div', { className: 'passo' }, cab('Qual capa?', 'Toque na que você gostou.'), h('div', { className: 'escolhas' }, capasYt().map((n) => h('button', { type: 'button', className: 'escolha', 'aria-pressed': String(A.yt.capa === n), onclick: () => { A.yt.capa = n; conferirYt(); } },
+    h('img', { src: fotoYt(n), alt: n.startsWith('sugestao') ? `Sugestão ${n.match(/\d/)[0]}` : `Capa ${n.match(/\d/)[0]}`, style: 'display:block;margin:auto;border-radius:8px;max-width:100%;max-height:34dvh' }))),
   h('button', { type: 'button', className: 'escolha', 'aria-pressed': String(A.yt.capa === null), onclick: () => { A.yt.capa = null; conferirYt(); } }, h('span', {}, h('strong', {}, 'Sem capa'), h('span', { className: 'fraco' }, 'O YouTube escolhe uma imagem do vídeo')))),
+  A.yt.feitas?.length > 0 && h('div', { className: 'par' }, botao('Outras imagens', () => { A.yt.trocar += 1; fazerCapas(); }), botao('Mudar o texto', () => passoA('ytCapaTexto'))),
   botao('Voltar', () => passoA('ytPublico'), '', { style: 'margin-top:10px' })),
+  ytCapaTexto: (cab) => h('form', { className: 'passo', onsubmit: (e) => { e.preventDefault(); passoA('ytCapa'); fazerCapas(); } }, cab('O que as capas dizem?', 'Poucas palavras, para dar para ler no celular.'),
+    A.yt.capas.map((c, i) => [h('h2', { style: 'font-size:16px' }, `Capa ${i + 1}`), doisTextos(c)]), h('button', { className: 'botao forte' }, 'Fazer as capas'), botao('Voltar', () => passoA('ytCapa'), '', { style: 'margin-top:10px' })),
   ytConferir(cab) {
     const y = A.yt, c = A.conferido;
-    if (c.ja) return h('div', { className: 'passo' }, cab('Este vídeo já está no YouTube', `Subiu em ${c.ja.quando.replace(/^(\d+)-(\d+)-(\d+) (.*)$/, '$3/$2/$1, às $4')}. Nada foi enviado agora.`), h('a', { className: 'botao forte', href: c.ja.link, target: '_blank', rel: 'noopener' }, 'Abrir no YouTube Studio'), fecharA());
+    if (c.ja && !y.deNovo) return h('div', { className: 'passo' }, cab('Este vídeo já está no YouTube', `Subiu em ${c.ja.quando.replace(/^(\d+)-(\d+)-(\d+) (.*)$/, '$3/$2/$1, às $4')}. Nada foi enviado agora.`), h('a', { className: 'botao forte', href: c.ja.link, target: '_blank', rel: 'noopener' }, 'Abrir no YouTube Studio'),
+      h('p', { className: 'fraco', style: 'margin:20px 0 0' }, 'O de antes foi só um teste? Envie outro com os textos e a capa de agora, e apague o antigo no YouTube Studio.'), botao('Enviar outro', () => { y.deNovo = true; passoA('ytConferir'); }, '', { style: 'margin-top:10px' }), fecharA());
     return h('div', { className: 'passo' }, cab('Confira antes de enviar', 'Ainda não foi nada para o YouTube.'),
+      c.medida && Math.min(...c.medida) < 700 && h('div', { className: 'aviso' }, h('strong', {}, `Imagem pequena: ${c.medida.join(' x ')}. `), 'No YouTube vai parecer borrada. Para publicar de verdade, prefira a versão final.'),
       h('div', { className: `tela ${y.video === 'em-pe.mp4' ? 'alta' : ''}`, style: 'margin-bottom:14px' }, h('video', { src: `/acabado/${A.id}/${y.video}#t=0.1`, controls: true, playsinline: '', preload: 'metadata' })),
       h('div', { className: 'medidas', style: 'margin-bottom:14px' }, lerSo('Título', y.titulo.trim()), lerSo('Descrição', y.descricao.trim() || 'Vazia'), lerSo('Palavras de busca', c.tags.join(', ') || 'Nenhuma'), lerSo('Feito para crianças', y.infantil ? 'Sim' : 'Não'),
-        lerSo('Vídeo', `${VIDEO_YT[y.video][0]}, ${espaco(c.tamanho)}`), y.capa ? h('div', { className: 'termo' }, h('span', { className: 'fraco' }, 'Capa'), h('img', { src: `/acabado/${A.id}/${y.capa}`, alt: 'Capa escolhida', style: 'display:block;margin-top:6px;border-radius:8px;max-width:100%;max-height:26dvh' })) : lerSo('Capa', 'Sem capa')),
+        lerSo('Vídeo', `${VIDEO_YT[y.video][0]}, ${espaco(c.tamanho)}`), y.capa ? h('div', { className: 'termo' }, h('span', { className: 'fraco' }, 'Capa'), h('img', { src: fotoYt(y.capa), alt: 'Capa escolhida', style: 'display:block;margin-top:6px;border-radius:8px;max-width:100%;max-height:26dvh' })) : lerSo('Capa', 'Sem capa')),
       h('div', { className: 'aviso' }, h('strong', {}, 'Vai como privado.'), ' Só você vê, até publicar ou agendar no YouTube Studio.'),
       botao('Enviar para o YouTube', enviarYt, 'forte'), botao('Mudar os textos', () => passoA('ytTexto'), '', { style: 'margin-top:10px' }), fecharA());
   },
@@ -485,19 +502,43 @@ const PASSOS_A = {
     if (p.estado === 'enviando') return h('div', { className: 'passo' }, cab('Subindo para o YouTube', p.espera || 'Pode fechar esta tela. O notebook continua sozinho.'), h('div', { className: 'numero' }, `${p.pct}%`),
       h('div', { className: 'barra', role: 'progressbar', 'aria-label': 'Envio', 'aria-valuenow': String(p.pct), 'aria-valuemin': '0', 'aria-valuemax': '100' }, h('i', { style: `width:${p.pct}%` })),
       duasVezes(`yt${A.id}`, 'Parar o envio', 'Parar mesmo?', () => mandar('youtube-parar', { id: A.id }, 'Parado. Dá para continuar depois.')), fecharA());
-    return h('div', { className: 'passo' }, cab(p.estado === 'parado' ? 'O envio parou' : 'O envio não terminou', 'Ele continua de onde parou, se nada mudou.'), botao('Continuar o envio', async () => { await mandar('youtube-enviar', { id: A.id, video: p.video, capa: p.capa, numero: p.numero }); }, 'forte'),
+    return h('div', { className: 'passo' }, cab(p.estado === 'parado' ? 'O envio parou' : 'O envio não terminou', 'Ele continua de onde parou, se nada mudou.'), botao('Continuar o envio', async () => { await mandar('youtube-enviar', { id: A.id, video: p.video, capa: p.capa, numero: p.numero, de_novo: p.de_novo }); }, 'forte'),
       botao('Rever e conferir de novo', postar, '', { style: 'margin-top:10px' }), p.erro && h('pre', {}, p.erro), fecharA());
   },
 };
-const capasYt = () => { const alta = A.yt.video === 'em-pe.mp4'; return D.acabados.find((a) => a.id === A.id).prontos.filter((n) => n.endsWith('.jpg') && n.includes('em-pe') === alta); };
+const capasYt = () => { const alta = A.yt.video === 'em-pe.mp4'; return [...D.acabados.find((a) => a.id === A.id).prontos.filter((n) => n.endsWith('.jpg') && n.includes('em-pe') === alta), ...(A.yt.feitas || [])]; };
+const fotoYt = (n) => `/acabado/${A.id}/${n}?v=${A.yt.versao || 0}`;
+async function fazerCapas() {
+  const quem = A; A.fazendo = true; A.yt.capa = undefined; desenhar(true);
+  const { video, capas, trocar } = A.yt, r = await mandar('youtube-capas', { id: A.id, video, capas, trocar }, null, 90000);
+  quem.fazendo = false; quem.yt.feitas = r?.capas || []; quem.yt.versao = Date.now();
+  if (A === quem) desenhar(true);
+}
+const pedidoIa = () => `Você escreve para o YouTube, em português do Brasil, para gente comum, inclusive quem lê pouco. Crie os textos deste vídeo sem inventar nada que ele não diga, sem promessa de ganho e sem exagero.
+
+Nome do vídeo: ${A.nome}
+O que é falado: ${A.yt.falado || '(não tenho o texto; pergunte para mim antes de responder)'}
+
+Responda só com um JSON, neste formato:
+{"titulos": ["três opções, até 70 letras cada"], "descricao": "três frases curtas", "tags": ["cinco palavras de busca"], "capas": [{"texto": "começo, até 20 letras", "destaque": "até 14 letras"}, {"texto": "outra ideia", "destaque": "até 14 letras"}]}`;
+function lerIa(t) {
+  try {
+    const d = JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)), lista = (l) => (Array.isArray(l) ? l : []).filter((x) => typeof x === 'string' && x.trim()).map((x) => x.trim()), y = A.yt;
+    const titulos = lista(d.titulos).map((x) => x.slice(0, 100)), corte = (x, n) => String(x || '').replaceAll('*', '').trim().slice(0, n);
+    if (!titulos.length) return false;
+    const capas = (Array.isArray(d.capas) ? d.capas : []).slice(0, 2).map((c) => ({ texto: corte(c?.texto, 40), destaque: corte(c?.destaque, 24) })).filter((c) => c.texto || c.destaque);
+    Object.assign(y, { titulos, titulo: titulos[0], tags: lista(d.tags).join(', ').slice(0, 480), de: 'ia', feitas: null, ...(typeof d.descricao === 'string' && { descricao: d.descricao.slice(0, 4500) }), ...(capas.length && { capas }) });
+    return true;
+  } catch { return false; }
+}
 async function conferirYt() {
   recado('Conferindo.');
-  const r = await mandar('youtube-conferir', { id: A.id, ...A.yt });
+  const { video, titulo, descricao, tags, infantil, capa } = A.yt, r = await mandar('youtube-conferir', { id: A.id, video, titulo, descricao, tags, infantil, capa });
   if (r && A) { A.conferido = r; passoA('ytConferir'); }
 }
 async function enviarYt() {
-  const { video, capa } = A.yt;
-  if (await mandar('youtube-enviar', { id: A.id, video, capa, numero: A.conferido.numero })) passoA('ytAndamento');
+  const { video, capa, deNovo } = A.yt;
+  if (await mandar('youtube-enviar', { id: A.id, video, capa, numero: A.conferido.numero, de_novo: deNovo })) passoA('ytAndamento');
 }
 function secaoAcabados() {
   if (!D.comandar) return [];

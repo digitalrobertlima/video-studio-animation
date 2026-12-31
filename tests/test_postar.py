@@ -1,6 +1,8 @@
 """O botão do YouTube no painel, com um YouTube de mentira neste computador. Nenhum teste fala com o Google."""
 import json
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -16,6 +18,7 @@ import enviar  # noqa: E402
 import painel  # noqa: E402
 import postar  # noqa: E402
 import saude  # noqa: E402
+import sugerir  # noqa: E402
 from criar import Recusado  # noqa: E402
 from test_enviar import Falso  # noqa: E402
 
@@ -30,7 +33,7 @@ enviar.main()
 TEXTOS = {"titulo": "Seu Zé", "descricao": "Olá", "tags": "bitcoin, #caderno ,", "infantil": False}
 
 
-class Postar(unittest.TestCase):
+class Base(unittest.TestCase):
     def setUp(self):
         s = self.s = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Falso)
         s.tokens, s.pedidos, s.capas, s.falhas, s.mortos, s.vencidos = [], [], [], [], [], []
@@ -69,6 +72,8 @@ class Postar(unittest.TestCase):
             time.sleep(0.05)
         return self.e.postagens.lidas(self.qual)["em-pe.mp4"]
 
+
+class Postar(Base):
     def test_conferir_nao_envia_e_o_envio_sai_privado(self):
         c = self.conferir()
         self.assertEqual((self.s.pedidos, self.s.tokens, c["ja"], c["tags"]), ([], [], None, ["bitcoin", "caderno"]))
@@ -159,7 +164,49 @@ class Postar(unittest.TestCase):
 
     def test_episodio_ja_vem_com_os_textos(self):
         d = self.e.postagens.detalhe(self.qual)
-        self.assertEqual((d["titulo"], d["infantil"]), ("E se arrancarem a folha do caderno?", False))
+        self.assertEqual(d["titulo"], "E se arrancarem a folha do caderno?")
+
+
+class Sugestoes(Base):
+    def test_ideias_escritas_da_fala_ou_do_nome(self):
+        d = self.e.postagens.detalhe(self.qual)
+        self.assertEqual((d["de"], d["infantil"], len(d["capas"])), ("roteiro", None, 2))
+        for arquivo in (RAIZ / "cenas" / "ideias").glob("*.json"):  # o que vem pronto precisa passar na conferência
+            i = json.loads(arquivo.read_text(encoding="utf-8"))
+            for titulo in i["titulos"]:
+                self.assertEqual(enviar.conferir({"titulo": titulo, "descricao": i["descricao"], "tags": i["tags"], "infantil": False})[1], [])
+            self.assertTrue(all(len(c["texto"]) <= 40 and 0 < len(c["destaque"]) <= 24 for c in i["capas"]))
+        i = sugerir.ideias("", "x", "Isto é um teste simples. Quem é que prova quanto você deve no caderno do Bitcoin?")
+        self.assertEqual((i["titulos"][0], i["capas"][0]), ("Quem é que prova quanto você deve no caderno do Bitcoin?", {"texto": "no caderno", "destaque": "do Bitcoin?"}))
+        self.assertIn(sugerir.AVISO, i["descricao"])
+        for nome, texto in (("video", ""), ("x" * 60, "a" * 5000), ("*", "* * *. <b>! ?")):
+            for c in sugerir.ideias("", nome, texto)["capas"]:
+                self.assertLessEqual(len(c["destaque"]), 24)
+
+    def test_o_que_a_pessoa_escreveu_vale_mais(self):
+        self.conferir(titulo="Meu título")
+        self.assertEqual(self.e.postagens.detalhe(self.qual)["titulo"], "Meu título")
+
+    def test_capas_recusam_o_que_nao_presta(self):
+        capa = {"texto": "Olha", "destaque": "isto"}
+        for ruim in ({"capas": []}, {"capas": [capa] * 3}, {"capas": [{}]}, {"capas": 3}, {"capas": [capa], "trocar": -1}, {"capas": [capa], "trocar": "1"}, {"capas": [capa], "video": "../x"}):
+            with self.assertRaises(Recusado, msg=ruim):
+                self.e.postagens.fazer_capas({"id": self.qual, "video": "em-pe.mp4", **ruim})
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "precisa do ffmpeg")
+    def test_capas_saem_no_formato_do_video(self):
+        for tamanho, formato in (("320x180", (1280, 720)), ("180x320", (1080, 1920))):
+            subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"testsrc=s={tamanho}:r=5:d=3", "-pix_fmt", "yuv420p", str(self.onde / "origem.mp4")], check=True)
+            feitas = self.e.postagens.fazer_capas({"id": self.qual, "video": "origem.mp4", "capas": [{"texto": "Olha", "destaque": "isto"}]})["capas"]
+            self.assertEqual(feitas, ["sugestao-1.jpg"])
+            self.assertEqual(postar.acabar.medida(self.e.acabados.arquivo(self.qual, feitas[0])), formato)
+        self.conferir(video="origem.mp4", capa="sugestao-1.jpg")
+
+    def test_enviar_de_novo_so_se_pedir(self):
+        for de_novo, pedidos in ((False, 1), (False, 1), (True, 2)):
+            self.enviar(self.conferir()["numero"], de_novo=de_novo)
+            self.assertEqual(self.esperar()["estado"], "enviado")
+            self.assertEqual(len(self.s.pedidos), pedidos)
 
 
 if __name__ == "__main__":

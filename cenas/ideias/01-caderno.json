@@ -1,0 +1,23 @@
+{
+  "titulos": [
+    "E se arrancarem a folha do caderno?",
+    "Quem prova o seu fiado?",
+    "Bitcoin explicado com um caderno de fiado"
+  ],
+  "descricao": "Seu Zé anota o fiado num caderno. Se alguém arranca uma folha, quem prova quanto você deve?\n\nO Bitcoin resolve isso com muitas cópias do mesmo caderno: todo mundo confere, e ninguém manda sozinho.\n\nVídeo educativo. Não é recomendação de investimento.",
+  "tags": [
+    "bitcoin",
+    "bitcoin para iniciantes",
+    "como funciona o bitcoin"
+  ],
+  "capas": [
+    {
+      "texto": "Alguém",
+      "destaque": "mentiu"
+    },
+    {
+      "texto": "E se arrancarem",
+      "destaque": "a folha?"
+    }
+  ]
+}

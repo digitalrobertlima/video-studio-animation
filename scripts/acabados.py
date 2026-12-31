@@ -167,4 +167,6 @@ class Acabados:
 
     def arquivo(self, qual, nome):
         pasta = self.pasta(qual)
+        if re.fullmatch(r"sugestao-[12]\.jpg", nome):
+            return pasta / "sugeridas" / nome
         return pasta / "origem.mp4" if nome == "origem.mp4" else pasta / "pronto" / nome if SAIDAS.fullmatch(nome) else None

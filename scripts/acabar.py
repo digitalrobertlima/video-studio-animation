@@ -1,6 +1,7 @@
 """Dá o acabamento num vídeo pronto: legenda que acende palavra por palavra, versão em pé e capas. Não renderiza a cena de novo.
 
 Uso: python scripts/acabar.py ACABAMENTO.json video.mp4 palavras.json PASTA [--tempos tempos.json]
+     python scripts/acabar.py ACABAMENTO.json video.mp4 - PASTA --so-capas deitada|em-pe|igual    só as capas, em segundos, sem precisar das palavras
 
 Saem na PASTA: deitado.mp4 (1920x1080), em-pe.mp4 (1080x1920), capa-1.jpg (1280x720), capa-1-em-pe.jpg (1080x1920) e assim por diante.
 O palavras.json vem do legendas.py. O ACABAMENTO.json tem (tudo opcional):
@@ -194,6 +195,22 @@ def em_pe(foco):
             f"[b]crop=ih:ih:'{expressao(foco)}':0,scale=1080:1080:flags=lanczos,setsar=1[cena];[fundo][cena]overlay=0:{JANELA}")
 
 
+def medida(video):
+    """Largura e altura do vídeo, ditas pelo próprio ffmpeg, já com o giro que o celular anota."""
+    r = subprocess.run([FFMPEG, "-hide_banner", "-i", str(video)], stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace").stderr
+    m = re.search(r"Video:.*?\b(\d{2,5})x(\d{2,5})\b", r)
+    if not m:
+        sys.exit("[acabar] não consegui ler o vídeo")
+    largura, altura = int(m[1]), int(m[2])
+    return (altura, largura) if re.search(r"rotation of -?90", r) else (largura, altura)
+
+
+def preencher(largura, altura):
+    """A cena inteira, com ela mesma desfocada enchendo o que sobra. Serve para qualquer formato de vídeo."""
+    return (f"split[a][b];[a]scale={largura // 10}:{altura // 10}:force_original_aspect_ratio=increase,crop={largura // 10}:{altura // 10},boxblur=8:2,eq=brightness=-0.16,scale={largura}:{altura},setsar=1[fundo];"
+            f"[b]scale={largura}:{altura}:force_original_aspect_ratio=decrease:flags=lanczos,setsar=1[cena];[fundo][cena]overlay=(W-w)/2:(H-h)/2")
+
+
 def rodar(pasta, *args):
     # Roda dentro da pasta temporária: o filtro de legenda não aceita bem caminhos do Windows, com dois-pontos.
     subprocess.run([FFMPEG, "-y", "-hide_banner", "-loglevel", "error", *map(str, args)], cwd=pasta, check=True)
@@ -204,9 +221,10 @@ def main():
     for a in ("acabamento", "video", "palavras", "pasta"):
         p.add_argument(a, type=Path)
     p.add_argument("--tempos", type=Path)
+    p.add_argument("--so-capas", choices=("deitada", "em-pe", "igual"), help="faz só as capas, neste formato (igual: o do vídeo)")
     a = p.parse_args()
     ler = lambda c: json.loads(c.read_text(encoding="utf-8"))  # noqa: E731
-    pedido, palavras, tempos = ler(a.acabamento), ler(a.palavras), ler(a.tempos) if a.tempos else {}
+    pedido, palavras, tempos = ler(a.acabamento), [] if a.so_capas else ler(a.palavras), ler(a.tempos) if a.tempos else {}
     if shutil.which(FFMPEG) is None:
         sys.exit("ffmpeg não encontrado. No Windows: winget install Gyan.FFmpeg, e abra um terminal novo.")
     video, destino = a.video.resolve(), a.pasta.resolve()
@@ -216,7 +234,9 @@ def main():
     if estilo not in ESTILOS:
         sys.exit(f"[acabar] estilo '{estilo}' não existe. Use: {', '.join(ESTILOS)}")
     capas = [(segundo(c["quando"], tempos), c) for c in pedido.get("capas", [])]
-    fim = max(x["ate"] for x in palavras) + 3600
+    fim = max((x["ate"] for x in palavras), default=0) + 3600
+    largura, altura = medida(video)
+    formatos = ("deitada", "em-pe") if not a.so_capas else ("em-pe" if altura > largura else "deitada",) if a.so_capas == "igual" else (a.so_capas,)
 
     with tempfile.TemporaryDirectory() as t:
         t = Path(t)
@@ -241,24 +261,36 @@ def main():
                   "-c:a", "copy", "-movflags", "+faststart", destino / nome)
             print(f"[acabar] pronto: {destino / nome}")
 
-        ass = escrever("d.ass", 1920, 1080, [("Legenda", 84, 9, 2, 160, 64)], legenda(palavras, 34))
-        gravar(f"scale=1920:1080:flags=lanczos:force_original_aspect_ratio=decrease,pad=1920:1080:-1:-1,setsar=1,{ass}", "deitado.mp4")
+        if not a.so_capas:
+            finais(gravar, escrever, medir, palavras, pedido, estilo, foco, fim)
 
-        linhas = legenda(palavras, 25)
-        if pedido.get("chamada"):
-            linhas += titulo(estilo, pedido["chamada"], 540, JANELA + 50, medir, entra=0.35, fim=fim)
-        # A legenda fica pendurada pelo alto (8), logo abaixo da imagem: os botões do YouTube cobrem o rodapé.
-        solto = ("Titulo", 100, 0, 5, 0, 0)
-        ass = escrever("p.ass", 1080, 1920, [("Legenda", 98, 10, 8, 40, JANELA + 1080 + 26), solto], linhas)
-        gravar(f"{em_pe(foco)},{ass}", "em-pe.mp4")
-
+        vivo = "eq=saturation=1.18:contrast=1.06"
         for i, (quando, c) in enumerate(capas, 1):
-            vivo = "eq=saturation=1.18:contrast=1.06"
-            ass = escrever("c.ass", 1280, 720, [solto], titulo(estilo, c["texto"], 1280 * c.get("lado", 0.5), 690 if c.get("lugar", "base") == "base" else 330, medir))
-            rodar(t, "-ss", quando, "-i", video, "-frames:v", 1, "-vf", f"setpts=0,scale=1280:720:flags=lanczos,setsar=1,{vivo},{ass}", "-q:v", 2, destino / f"capa-{i}.jpg")
-            ass = escrever("c.ass", 1080, 1920, [solto], titulo(estilo, c["texto"], 540, JANELA + 1080 + 220, medir))
-            rodar(t, "-ss", quando, "-i", video, "-frames:v", 1, "-vf", f"setpts=0,{em_pe([(0.0, c.get('foco', centro(foco, quando)))])},{vivo},{ass}", "-q:v", 2, destino / f"capa-{i}-em-pe.jpg")
-            print(f"[acabar] pronto: {destino / f'capa-{i}.jpg'} e a versão em pé")
+            if "deitada" in formatos:
+                ass = escrever("c.ass", 1280, 720, [SOLTO], titulo(estilo, c["texto"], 1280 * c.get("lado", 0.5), 690 if c.get("lugar", "base") == "base" else 330, medir))
+                imagem = preencher(1280, 720) if altura > largura else "scale=1280:720:flags=lanczos,setsar=1"
+                rodar(t, "-ss", quando, "-i", video, "-frames:v", 1, "-vf", f"setpts=0,{imagem},{vivo},{ass}", "-q:v", 2, destino / f"capa-{i}.jpg")
+            if "em-pe" in formatos:
+                ass = escrever("c.ass", 1080, 1920, [SOLTO], titulo(estilo, c["texto"], 540, JANELA + 1080 + 220, medir))
+                imagem = preencher(1080, 1920) if altura > largura else em_pe([(0.0, c.get("foco", centro(foco, quando)))])
+                rodar(t, "-ss", quando, "-i", video, "-frames:v", 1, "-vf", f"setpts=0,{imagem},{vivo},{ass}", "-q:v", 2, destino / f"capa-{i}-em-pe.jpg")
+            print(f"[acabar] capa {i} pronta em {destino}")
+
+
+SOLTO = ("Titulo", 100, 0, 5, 0, 0)
+
+
+def finais(gravar, escrever, medir, palavras, pedido, estilo, foco, fim):
+    """Os dois vídeos com legenda: deitado e em pé."""
+    ass = escrever("d.ass", 1920, 1080, [("Legenda", 84, 9, 2, 160, 64)], legenda(palavras, 34))
+    gravar(f"scale=1920:1080:flags=lanczos:force_original_aspect_ratio=decrease,pad=1920:1080:-1:-1,setsar=1,{ass}", "deitado.mp4")
+
+    linhas = legenda(palavras, 25)
+    if pedido.get("chamada"):
+        linhas += titulo(estilo, pedido["chamada"], 540, JANELA + 50, medir, entra=0.35, fim=fim)
+    # A legenda fica pendurada pelo alto (8), logo abaixo da imagem: os botões do YouTube cobrem o rodapé.
+    ass = escrever("p.ass", 1080, 1920, [("Legenda", 98, 10, 8, 40, JANELA + 1080 + 26), SOLTO], linhas)
+    gravar(f"{em_pe(foco)},{ass}", "em-pe.mp4")
 
 
 if __name__ == "__main__":
