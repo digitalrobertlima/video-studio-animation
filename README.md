@@ -151,7 +151,7 @@ Doze cargos para fazer um vídeo do começo ao fim, dentro do Claude Code. Você
 Ele para e espera você em quatro pontos: o ângulo, o roteiro, os quadros de prova e o vídeo final. Ninguém publica, gasta nem envia mensagem por você.
 
 - Os cargos ficam em [`.claude/agents`](.claude/agents), e o Diretor em [`.claude/skills/equipe`](.claude/skills/equipe/SKILL.md). É tudo texto: abra e mude.
-- As [regras](equipe/REGRAS.md) valem para todos, e a [régua visual](equipe/regua-visual.md) decide se uma animação passa.
+- As [regras](equipe/REGRAS.md) valem para todos, e a [régua visual](equipe/regua-visual.md) ajuda a decidir se uma animação passa, nos dois formatos: em pé de até 60 segundos e deitado de 5 a 10 minutos.
 - O cérebro, os trabalhos e os modelos aprovados ficam só no seu computador.
 - Animação no navegador não precisa de placa de vídeo. Precisa de [Node 22.19 ou mais novo](https://nodejs.org), ffmpeg e [HyperFrames](https://github.com/heygen-com/hyperframes) (Apache 2.0). Peça ao Técnico para instalar.
 
@@ -271,6 +271,32 @@ As letras são livres para uso comercial (licença OFL, em `fontes/`): [Nunito](
 ![Terminal com a conferência e o envio, que termina em "enviado como privado"](docs/telas/envio-youtube.jpg)
 
 `python scripts/enviar.py FICHA.json video.mp4 --capa capa.jpg` confere título, descrição e capa. Dá para fazer tudo isso [pelo celular](#postar-no-youtube-pelo-celular). Com `--enviar` no fim, sobe como privado, e você agenda no YouTube Studio. A autorização é feita por você no seu PC e fica fora deste projeto: veja o [passo a passo](docs/youtube.md).
+
+## Siga o dinheiro: a série de perseguição
+
+![Doze quadros do primeiro vídeo: a mensagem no celular, os oitocentos reais, o susto, o filho na porta, o golpista, as contas e o dinheiro bloqueado](docs/pix-nove-cenas.jpg)
+
+Em cada vídeo, a câmera persegue uma coisa por dentro do sistema. O primeiro conta um golpe do Pix em 60 segundos. A animação é uma página em 3D, filmada pelo navegador: não precisa do Blender nem de placa de vídeo. O jeito de desenhar está na [direção de arte](equipe/direcao-de-arte.md).
+
+| Arquivo | O que é |
+| --- | --- |
+| [`mapa/pix-60.html`](mapa/pix-60.html) | O vídeo. As cenas seguem o começo de cada frase; ao trocar a voz, elas acompanham |
+| [`mapa/estudio.js`](mapa/estudio.js) | Peças para os próximos vídeos: personagens, celular, cofre, moeda, luz e câmera |
+| [`mapa/pix-gancho.html`](mapa/pix-gancho.html) | O gancho de 15 segundos que definiu o estilo |
+| [`cenas/episodios/02-pix-60s.json`](cenas/episodios/02-pix-60s.json) | O texto da narração |
+| [`scripts/mapa.mjs`](scripts/mapa.mjs) | Filma a página. `--partes` divide o trabalho; deixe um núcleo do processador livre |
+| [`scripts/gravacao.py`](scripts/gravacao.py) | Monta a voz a partir de uma gravação de verdade e marca o tempo de cada palavra |
+| [`scripts/sons.py`](scripts/sons.py) | Efeitos sonoros e volume da música, a partir de uma lista de momentos |
+
+```
+npm install three opentype.js playwright
+python scripts/narrar.py cenas/episodios/02-pix-60s.json som
+python scripts/sons.py mapa/pix-60-sons.json 60 som/efeitos.wav som/trilha.wav som/trilha-pronta.wav
+bash scripts/misturar.sh som/voz.wav som/trilha-pronta.wav som/final.m4a som/efeitos.wav
+node scripts/mapa.mjs mapa/pix-60.html som/tempos.json 60 pix.mp4 --som som/final.m4a --fps 24 --sub 4 --partes 3
+```
+
+Medido num computador de 4 núcleos, sem placa de vídeo: 1.440 quadros em 15 minutos. A gravação da voz fica fora do repositório.
 
 ## Narração e trilha
 

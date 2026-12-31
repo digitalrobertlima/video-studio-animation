@@ -1,0 +1,11 @@
+{
+  "titulo": "Siga o dinheiro: gancho",
+  "voz": "cadu", "velocidade": 1.0, "respiro": 0.3, "pausa": 0.35,
+  "cenas": [
+    {"id": "valor", "fala": "Oitocentos reais."},
+    {"id": "pix", "fala": "Um Pix, para o filho."},
+    {"id": "nao", "fala": "Só que não era o filho.", "depois": 0.4},
+    {"id": "espalha", "fala": "Em minutos, o dinheiro se espalha por várias contas."},
+    {"id": "treze", "fala": "E de cada cem reais, só treze voltam.", "depois": 0.6}
+  ]
+}

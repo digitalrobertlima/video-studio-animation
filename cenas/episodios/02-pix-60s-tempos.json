@@ -1,0 +1,165 @@
+{
+ "cenas": [
+  {
+   "id": "mensagem",
+   "inicio": 0,
+   "fala_ate": 5.591,
+   "fim": 5.991
+  },
+  {
+   "id": "pedido",
+   "inicio": 5.991,
+   "fala_ate": 10.868,
+   "fim": 11.168
+  },
+  {
+   "id": "envio",
+   "inicio": 11.168,
+   "fala_ate": 13.774,
+   "fim": 14.474
+  },
+  {
+   "id": "porta",
+   "inicio": 14.474,
+   "fala_ate": 19.948,
+   "fim": 20.648
+  },
+  {
+   "id": "quem",
+   "inicio": 20.648,
+   "fala_ate": 25.041,
+   "fim": 25.541
+  },
+  {
+   "id": "foge",
+   "inicio": 25.541,
+   "fala_ate": 31.145,
+   "fim": 31.445
+  },
+  {
+   "id": "volta",
+   "inicio": 31.445,
+   "fala_ate": 36.841,
+   "fim": 41.041
+  },
+  {
+   "id": "alarme",
+   "inicio": 41.041,
+   "fala_ate": 51.5,
+   "fim": 52.4
+  },
+  {
+   "id": "pergunta",
+   "inicio": 52.4,
+   "fala_ate": 55.788,
+   "fim": 61.188
+  }
+ ],
+ "frases": [
+  {
+   "cena": "mensagem",
+   "inicio": 1.2,
+   "fala": "A Dona Cida tomava café quando chegou uma mensagem."
+  },
+  {
+   "cena": "mensagem",
+   "inicio": 4.166,
+   "fala": "Mãe, troquei de número."
+  },
+  {
+   "cena": "pedido",
+   "inicio": 5.991,
+   "fala": "Logo depois, veio o pedido."
+  },
+  {
+   "cena": "pedido",
+   "inicio": 8.062,
+   "fala": "Oitocentos reais."
+  },
+  {
+   "cena": "pedido",
+   "inicio": 9.645,
+   "fala": "E tinha que ser agora."
+  },
+  {
+   "cena": "envio",
+   "inicio": 11.168,
+   "fala": "Com essa urgência, ela mandou o dinheiro para o filho."
+  },
+  {
+   "cena": "porta",
+   "inicio": 14.474,
+   "fala": "De repente, a porta abriu."
+  },
+  {
+   "cena": "porta",
+   "inicio": 16.509,
+   "fala": "Ela levou um susto."
+  },
+  {
+   "cena": "porta",
+   "inicio": 17.977,
+   "fala": "Era o próprio filho, com o pão na mão."
+  },
+  {
+   "cena": "quem",
+   "inicio": 20.648,
+   "fala": "Mas, se o filho dela estava ali."
+  },
+  {
+   "cena": "quem",
+   "inicio": 22.896,
+   "fala": "Quem estava por trás daquela mensagem?"
+  },
+  {
+   "cena": "foge",
+   "inicio": 25.541,
+   "fala": "Um golpista."
+  },
+  {
+   "cena": "foge",
+   "inicio": 26.561,
+   "fala": "E ele já passava o dinheiro adiante."
+  },
+  {
+   "cena": "foge",
+   "inicio": 28.663,
+   "fala": "De uma conta para outra."
+  },
+  {
+   "cena": "foge",
+   "inicio": 30.182,
+   "fala": "E para mais outra."
+  },
+  {
+   "cena": "volta",
+   "inicio": 31.445,
+   "fala": "É por isso que quase nada volta."
+  },
+  {
+   "cena": "volta",
+   "inicio": 33.468,
+   "fala": "De cada cem moedas que vão embora, olha quantas voltam."
+  },
+  {
+   "cena": "alarme",
+   "inicio": 41.041,
+   "fala": "Então, corre."
+  },
+  {
+   "cena": "alarme",
+   "inicio": 42.393,
+   "fala": "Abre o aplicativo do banco, acha esse Pix e contesta."
+  },
+  {
+   "cena": "alarme",
+   "inicio": 45.939,
+   "fala": "Se ainda sobrou dinheiro em alguma dessas contas, ele pode ficar bloqueado enquanto os bancos analisam."
+  },
+  {
+   "cena": "pergunta",
+   "inicio": 52.4,
+   "fala": "E combina com a sua família uma pergunta que só vocês sabem responder."
+  }
+ ]
+}

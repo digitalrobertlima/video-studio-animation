@@ -1,0 +1,27 @@
+{
+  "titulos": [
+    "Mãe, troquei de número: o golpe do Pix em 60 segundos",
+    "Caiu no golpe do Pix? Corre e faz isto",
+    "Não era o filho dela: para onde foi o Pix de R$ 800"
+  ],
+  "descricao": "Dona Cida recebeu uma mensagem: “Mãe, troquei de número”. Mandou R$ 800. E o filho entrou pela porta.\n\nCaiu num golpe do Pix? Abra o aplicativo do seu banco, ache esse Pix e conteste na hora. O prazo é de até 80 dias, mas quanto antes, maior a chance de ainda ter dinheiro para bloquear. O valor só volta se a fraude for confirmada e se ainda houver saldo.\n\nE combine hoje com a sua família uma pergunta que só vocês sabem responder.\n\nFontes:\nBanco Central, Guia do MED: https://www.bcb.gov.br/content/estabilidadefinanceira/pix/Guia_MED.pdf\nBanco Central, dados abertos do Pix (fraudes confirmadas, janeiro a outubro de 2026, por valor): https://dadosabertos.bcb.gov.br/dataset/pix",
+  "tags": [
+    "golpe do pix",
+    "caí no golpe do pix",
+    "como contestar um pix",
+    "med pix",
+    "golpe do whatsapp"
+  ],
+  "capas": [
+    {
+      "texto": "Não era",
+      "destaque": "o filho",
+      "quando": 25.6
+    },
+    {
+      "texto": "Você",
+      "destaque": "mandaria?",
+      "quando": 11.3
+    }
+  ]
+}
