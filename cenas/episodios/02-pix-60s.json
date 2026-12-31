@@ -1,15 +1,15 @@
 {
   "titulo": "Siga o dinheiro: golpe do Pix em 60 segundos",
-  "voz": "cadu", "velocidade": 1.0, "respiro": 0.3, "pausa": 0.35,
+  "voz": "cadu", "velocidade": 1.0, "respiro": 0.3, "pausa": 0.3,
   "cenas": [
-    {"id": "mensagem", "fala": "Mãe, troquei de número. Foi assim que começou, no café da manhã da Dona Cida."},
-    {"id": "pedido", "fala": "Logo depois, veio o pedido: oitocentos reais, urgente."},
-    {"id": "envio", "fala": "Ela mandou.", "depois": 0.8},
-    {"id": "porta", "fala": "Aí a porta abriu. Era o filho. Com o pão na mão.", "depois": 0.8},
-    {"id": "quem", "fala": "Então, quem estava no celular?", "depois": 0.8},
-    {"id": "foge", "fala": "O golpista já está passando o dinheiro adiante. Uma conta. Outra. Mais uma."},
-    {"id": "treze", "fala": "A maior parte desse dinheiro não volta. O maior motivo? A conta já está vazia.", "depois": 0.6},
-    {"id": "alarme", "fala": "Então corre. Abre o aplicativo do banco, acha esse Pix e contesta. O alarme vai atrás do dinheiro, de conta em conta."},
-    {"id": "pergunta", "fala": "E combina com a sua família uma pergunta que só vocês sabem responder. Qual era o nome do nosso primeiro cachorro?", "depois": 2.5}
+    {"id": "mensagem", "fala": "A Dona Cida tomava café quando chegou uma mensagem. Mãe, troquei de número.", "depois": 0.4},
+    {"id": "pedido", "fala": "Logo depois, veio o pedido. Oitocentos reais. E tinha que ser agora."},
+    {"id": "envio", "fala": "Com essa urgência, ela mandou o dinheiro para o filho.", "depois": 0.7},
+    {"id": "porta", "fala": "De repente, a porta abriu. Ela levou um susto. Era o próprio filho, com o pão na mão.", "depois": 0.7},
+    {"id": "quem", "fala": "Mas, se o filho dela estava ali. Quem estava por trás daquela mensagem?", "depois": 0.5},
+    {"id": "foge", "fala": "Um golpista. E ele já passava o dinheiro adiante. De uma conta para outra. E para mais outra."},
+    {"id": "volta", "fala": "É por isso que quase nada volta. De cada cem moedas que vão embora, olha quantas voltam.", "depois": 4.2},
+    {"id": "alarme", "fala": "Então, corre. Abre o aplicativo do banco, acha esse Pix e contesta. O alarme vai atrás do dinheiro, de conta em conta.", "depois": 0.5},
+    {"id": "pergunta", "fala": "E combina com a sua família uma pergunta que só vocês sabem responder.", "depois": 3.2}
   ]
 }
