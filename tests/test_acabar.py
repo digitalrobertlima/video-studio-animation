@@ -62,6 +62,18 @@ class Legenda(unittest.TestCase):
         self.assertEqual(acabar.relogio(61.239), "0:01:01.24")
 
 
+class Titulo(unittest.TestCase):
+    def test_separa_o_destaque(self):
+        self.assertEqual(acabar.linhas_do_titulo("E se arrancarem *a folha*?"), [("E se arrancarem", False), ("a folha?", True)])
+        self.assertEqual(acabar.linhas_do_titulo("*Mentiu*! E agora?"), [("Mentiu!", True), ("E agora?", False)])
+        self.assertEqual(acabar.linhas_do_titulo("Oi"), [("Oi", True)])
+
+    def test_texto_comprido_encolhe_para_caber(self):
+        for estilo, (_, _, grande, _, cabe) in acabar.ESTILOS.items():
+            linhas = acabar.titulo(estilo, "*comprido*", 540, 300, lambda t, letra, corpo: cabe * 2)
+            self.assertIn(f"\\fs{grande / 2:.0f}\\", linhas[-1])
+
+
 class Imagem(unittest.TestCase):
     def test_marcas(self):
         self.assertEqual(acabar.segundo("folha+0.8", {"folha": 4}), 4.8)
@@ -76,12 +88,17 @@ class Imagem(unittest.TestCase):
 
     @unittest.skipUnless(shutil.which("ffmpeg"), "precisa do ffmpeg")
     def test_do_comeco_ao_fim(self):
+        for estilo in acabar.ESTILOS:
+            with self.subTest(estilo):
+                self.acabar(estilo)
+
+    def acabar(self, estilo):
         with tempfile.TemporaryDirectory() as t:
             t = Path(t)
             subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=s=320x180:r=12:d=1", "-f", "lavfi", "-i", "sine=d=1", "-shortest", t / "v.mp4"], check=True)
             (t / "p.json").write_text(json.dumps(ditas("olá rua")), encoding="utf-8")
             (t / "t.json").write_text('{"meio": 0.5}', encoding="utf-8")
-            (t / "a.json").write_text(json.dumps({"chamada": "E *aí*?", "foco": [["inicio", 0.2], ["meio", 0.8]], "capas": [{"texto": "*Oi*", "quando": "meio"}]}), encoding="utf-8")
+            (t / "a.json").write_text(json.dumps({"chamada": "E *aí*?", "estilo": estilo, "foco": [["inicio", 0.2], ["meio", 0.8]], "capas": [{"texto": "*Oi*", "quando": "meio"}]}), encoding="utf-8")
             subprocess.run([sys.executable, RAIZ / "scripts/acabar.py", t / "a.json", t / "v.mp4", t / "p.json", t / "s", "--tempos", t / "t.json"], check=True, stdout=subprocess.DEVNULL)
             for nome, tamanho in {"deitado.mp4": "1920,1080", "em-pe.mp4": "1080,1920", "capa-1.jpg": "1280,720", "capa-1-em-pe.jpg": "1080,1920"}.items():
                 r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,width,height", "-of", "csv=p=0", t / "s" / nome], stdout=subprocess.PIPE, text=True, check=True).stdout

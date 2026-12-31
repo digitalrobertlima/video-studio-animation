@@ -1,8 +1,9 @@
 {
   "chamada": "E se arrancarem *a folha*?",
+  "estilo": "folha",
   "foco": [["mentira", 0.5], ["mentira+0.4", 0.61], ["mentira+0.8", 0.665], ["mentira+1.2", 0.61], ["outros", 0.5]],
   "capas": [
-    {"texto": "Quem *prova*?", "quando": "prova+0.9"},
-    {"texto": "Alguém *mentiu*", "quando": "mentira+0.9"}
+    {"texto": "Quem *prova*?", "quando": "prova+0.9", "lado": 0.74},
+    {"texto": "Alguém *mentiu*", "quando": "mentira+0.9", "lado": 0.27}
   ]
 }
