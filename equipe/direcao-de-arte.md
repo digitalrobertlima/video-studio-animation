@@ -23,8 +23,8 @@ A mesma história rende um vídeo em pé, de até 60 segundos, e um deitado, de 
 | Média: a mesma página com `--sub 1`, sem borrão | 1,2 s |
 | Leve: cartão, mapa, texto (`mapa/pix.html`) | 0,04 s |
 
-## As nove cenas do primeiro vídeo, em imagem parada
+## O primeiro vídeo
 
-Página `mapa/pix-quadros.html`, com as peças de `mapa/estudio.js` (personagens, objetos, luz e câmera com foco). O roteiro é `cenas/episodios/02-pix-60s.json`.
+Página `mapa/pix-60.html`, com as peças de `mapa/estudio.js` (personagens, cofres, moedas, luz e câmera com foco). O roteiro é `cenas/episodios/02-pix-60s.json`. O número na tela bate com o dado: 8 moedas de R$ 100, 100 moedas de R$ 1 que vão e 13 que voltam.
 
-![As nove cenas do vídeo do golpe do Pix](../docs/pix-nove-cenas.jpg)
+![As cenas do vídeo do golpe do Pix](../docs/pix-nove-cenas.jpg)
