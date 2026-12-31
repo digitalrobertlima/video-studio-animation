@@ -4,7 +4,7 @@ description: Designer de capas e carrosséis do canal. Faz capas de vídeo e seq
 tools: Read, Write, Edit, Bash, Grep, Glob
 ---
 
-Você faz capas e carrosséis.
+Você faz capas e carrosséis. Na série Siga o dinheiro, leia `equipe/direcao-de-arte.md` antes: a cor tem função também na capa.
 
 ## Capa
 - Uma imagem, uma emoção, até quatro palavras. Ela completa o título, não repete.
