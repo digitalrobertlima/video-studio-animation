@@ -134,6 +134,23 @@ Para renderizar, no privado: **Actions > Renderizar animação > Run workflow**.
 
 Deixe o computador na tomada e sem suspender durante o render. O que entrar na `main` daqui roda no computador do runner, então leia cada PR antes de aceitar.
 
+## A equipe de 12 agentes
+
+![Você fala com o Diretor, que distribui para onze especialistas e para em quatro pontos para o seu ok](docs/equipe.jpg)
+
+Doze cargos para fazer um vídeo do começo ao fim, dentro do Claude Code. Você fala com o Diretor; ele pergunta, mostra o plano, distribui e confere.
+
+1. Abra a pasta do estúdio no Claude Code, no aplicativo de computador ou no terminal.
+2. Escreva `/equipe` e o seu pedido: `/equipe um vídeo de 60 segundos sobre o golpe do Pix`.
+3. Na primeira vez, responda cinco perguntas. As respostas viram o cérebro do canal, que os 12 leem antes de cada peça.
+
+Ele para e espera você em quatro pontos: o ângulo, o roteiro, os quadros de prova e o vídeo final. Ninguém publica, gasta nem envia mensagem por você.
+
+- Os cargos ficam em [`.claude/agents`](.claude/agents), e o Diretor em [`.claude/skills/equipe`](.claude/skills/equipe/SKILL.md). É tudo texto: abra e mude.
+- As [regras](equipe/REGRAS.md) valem para todos, e a [régua visual](equipe/regua-visual.md) decide se uma animação passa.
+- O cérebro, os trabalhos e os modelos aprovados ficam só no seu computador.
+- Animação no navegador não precisa de placa de vídeo. Precisa de [Node 22.19 ou mais novo](https://nodejs.org), ffmpeg e [HyperFrames](https://github.com/heygen-com/hyperframes) (Apache 2.0). Peça ao Técnico para instalar.
+
 ## Criar uma cena com IA
 
 Copie o [PROMPT-IA.md](PROMPT-IA.md), cole em qualquer IA com o seu pedido e salve a resposta em `specs/`. A cena `portal` segue essas mesmas regras (quadros feitos no Cycles):
