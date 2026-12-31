@@ -237,6 +237,9 @@ def impressao_digital(spec, a, monta):
 
 def produzir(a, trabalho, progresso):
     spec, dados = carregar(a.spec)
+    if dados.get("filme"):  # feito com os modelos de cena: não usa o Blender
+        import filmar
+        return filmar.produzir(a, trabalho, progresso, spec, dados)
     monta = quem_monta(dados)
     progresso.mudar(cena=spec.stem, fps=a.fps or dados.get("fps"), motor=a.engine, estado="montando")
     ligar_painel(trabalho)

@@ -66,6 +66,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--painel);
 .passo > p { margin-bottom: 18px; }
 .passo h2 { font-size: 26px; line-height: 1.2; letter-spacing: -.02em; margin: 8px 0 8px; text-wrap: balance; }
 .passo .botao.forte { margin-top: 18px; }
+.passo .firme .botao.forte { margin-top: 0; }
 input, textarea { width: 100%; background: var(--painel); border: 2px solid var(--linha); border-radius: 14px; padding: 14px; min-height: 52px; }
 input:focus, textarea:focus { border-color: var(--ouro); outline: none; }
 label { display: block; margin-bottom: 12px; font-size: 14px; color: var(--fraco); }
@@ -82,6 +83,24 @@ label input, label textarea { margin-top: 4px; font-size: 16px; color: var(--tex
 .palavra { min-height: 44px; padding: 6px 10px; border-radius: 10px; background: var(--painel); }
 .palavra.mudou { background: var(--ouro); color: var(--escuro); }
 .palavras input { width: auto; max-width: 100%; min-height: 44px; padding: 6px 10px; }
+#palco { position: sticky; top: 0; z-index: 3; background: var(--fundo); padding-bottom: 12px; display: grid; place-items: center; }
+#palco iframe { border: 0; border-radius: 16px; background: #000; height: 44dvh; aspect-ratio: 9/16; }
+#palco.deitado iframe { height: auto; width: min(100%, 78dvh); aspect-ratio: 16/9; }
+#palco p { display: none; padding: 20px; text-align: center; color: var(--fraco); }
+#palco[data-estado=erro] iframe { display: none; }
+#palco[data-estado=erro] p { display: block; }
+.cena { padding: 8px 14px 8px 8px; }
+.cena img { width: 52px; height: 72px; flex: none; }
+.cena img, .fotos img { border-radius: 10px; object-fit: cover; background: #000; display: block; }
+.cena strong { overflow-wrap: anywhere; line-height: 1.3; }
+.firme { position: sticky; bottom: calc(72px + env(safe-area-inset-bottom)); padding: 16px 0 8px; z-index: 2; background: linear-gradient(transparent, var(--fundo) 30%); }
+.fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+.fotos button { font-size: 13px; line-height: 1.25; padding: 4px 4px 8px; border-radius: 14px; border: 2px solid transparent; }
+.fotos img { width: 100%; aspect-ratio: 3/4; margin-bottom: 6px; }
+.fotos [aria-pressed=true] { border-color: var(--ouro); }
+.pilulas { display: flex; flex-wrap: wrap; gap: 8px; }
+.pilulas .palavra { min-height: 48px; padding: 8px 16px; }
+.pilulas [aria-pressed=true] { background: var(--ouro); color: var(--escuro); }
 .grande { font-size: 30px; font-weight: 700; letter-spacing: .08em; user-select: all; }
 @media (min-width: 760px), (orientation: landscape) and (max-height: 520px) {
   main { padding-left: calc(112px + env(safe-area-inset-left)); padding-bottom: 32px; }
@@ -89,6 +108,7 @@ label input, label textarea { margin-top: 4px; font-size: 16px; color: var(--tex
   nav button { flex: 0 1 68px; min-height: 48px; }
   .meio { display: grid; grid-template-columns: 1.6fr 1fr; gap: 28px; align-items: center; }
   .numero { margin-top: 0; font-size: 64px; }
+  .firme { bottom: 0; }
   .fila-larga { grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); }
   #recado { bottom: 24px; }
 }
@@ -99,6 +119,7 @@ body.sem-menu main { padding-left: max(16px, env(safe-area-inset-left)); }
 <body class="sem-menu">
 <main>
   <header><h1 id="titulo">Estúdio</h1><span class="sinal" id="sinal" role="status">Ligando</span></header>
+  <div id="palco" hidden><p>A prévia não abriu neste aparelho. O vídeo sai normal do mesmo jeito.</p></div>
   <div id="corpo"></div>
 </main>
 <nav id="menu" aria-label="Telas" hidden></nav>
@@ -120,9 +141,9 @@ const tempo = (s) => { s = Math.max(0, Math.round(s)); if (s < 60) return `${s} 
 const quando = (t) => new Date(t * 1000).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 const espaco = (b) => b > 1e9 ? `${(b / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} GB` : `${Math.max(1, Math.round(b / 1e6))} MB`;
 const ATIVOS = ['montando', 'renderizando', 'juntando', 'esperando', 'baixando', 'ouvindo', 'acabando'];
-const ETAPA = { esperando: 'Preparando', baixando: 'Baixando o reconhecedor de fala', ouvindo: 'Ouvindo a voz', acabando: 'Gravando legenda, vídeo em pé e capas' };
+const ETAPA = { esperando: 'Preparando', baixando: 'Baixando o que falta, só na primeira vez', ouvindo: 'Ouvindo a voz', acabando: 'Gravando legenda, vídeo em pé e capas' };
 const QUALIDADE = { previa: 'Prévia', final: 'Final' };
-const nomeCena = (id) => { const n = String(id).replace(/^meu-/, '').replace(/-\d{4}-\d{6}$/, '').replaceAll('-', ' '); return n[0].toUpperCase() + n.slice(1); };
+const nomeCena = (id) => { const t = D?.cenas.find((c) => c.id === id)?.titulo; if (t) return t; const n = String(id).replace(/^meu-/, '').replace(/-\d{4}-\d{6}$/, '').replaceAll('-', ' '); return n[0].toUpperCase() + n.slice(1); };
 const memoria = { ler: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, por: (k, v) => { try { localStorage.setItem(k, v); } catch { /* sem armazenamento, só repete a apresentação */ } } };
 
 let D = null, tela = 'agora', passo = null, falhas = 0, desenho = '', aberto = null, confirmar = '', ajustando = null, comoLigar = false, A = null, envio = '';
@@ -175,6 +196,8 @@ const boasVindas = [
   () => ['E quando a fila acabar?', 'Escolha o que o notebook faz quando você não pediu mais nada.', escolherSemParar()],
 ];
 
+const falhou = (e) => /Falha: ([^\n]+)/.exec(e || '')?.[1]; // a frase para gente, antes do texto técnico
+
 // ---- agora ----
 const agora = () => h('div', {}, principal(), h('div', { id: 'ajuda' }, ajudando()));
 function ajudando() {
@@ -196,7 +219,7 @@ function principal() {
   }
   if (!p.vivo && !fim && (p.estado !== 'erro' || p.acabado) && (!caiu || p.acabado)) {
     return h('div', { className: 'passo' }, h('h2', {}, pausado ? 'Tudo pausado' : espera ? 'Já vai começar' : 'O notebook está livre'),
-      h('p', { className: 'fraco' }, pausado ? 'Nada começa enquanto estiver pausado.' : espera ? 'O próximo vídeo da fila começa em alguns segundos.' : 'Escolha uma cena e ele começa a trabalhar.'),
+      h('p', { className: 'fraco' }, pausado ? 'Nada começa enquanto estiver pausado.' : espera ? 'O próximo vídeo da fila começa em alguns segundos.' : 'Cole um texto e ele vira vídeo.'),
       pausado ? botao('Continuar', () => mandar('render', { acao: 'continuar' }), 'forte') : !espera && D.comandar && botao('Criar um vídeo', () => ir('criar'), 'forte'));
   }
   const segura = { calor: 'Esfriando. Volta sozinho.', bateria: 'Bateria baixa. Ligue o notebook na tomada.', pausa: 'Pausado' }[p.vivo && p.segurando];
@@ -212,9 +235,10 @@ function principal() {
         [fim ? 'Levou' : 'Falta', fim ? tempo(p.atualizado - p.inicio) : p.vivo && p.por_quadro && !segura ? tempo((total - feitos) * p.por_quadro) : '–']].map(([a, b]) => h('div', {}, h('dt', {}, a), h('dd', {}, b)))),
       p.vivo && h('div', { className: 'par' }, pausado ? botao('Continuar', () => mandar('render', { acao: 'continuar' }), 'forte') : botao('Pausar', () => mandar('render', { acao: 'pausar' })),
         meu && duasVezes('parar', 'Cancelar', 'Cancelar mesmo?', () => mandar('render', { acao: 'parar' }, 'Cancelado. As imagens prontas ficaram guardadas.'))),
+      fim && D.comandar && D.cenas.find((c) => c.id === p.cena)?.filme && botao('Ver, mudar ou postar', () => { ir('videos'); aberto = p.pasta; desenhar(true); }, '', { style: 'margin-top:14px' }),
       fim && h('a', { className: 'botao forte', style: 'margin-top:14px', href: `/video/${p.pasta}.mp4`, download: `${p.cena}.mp4` }, 'Baixar o vídeo'),
       !p.vivo && D.comandar && !espera && botao('Criar outro', () => ir('criar'), '', { style: 'margin-top:10px' }),
-      p.estado === 'erro' && h('pre', {}, p.erro || ''))));
+      p.estado === 'erro' && [falhou(p.erro) && h('p', { className: 'aviso' }, falhou(p.erro)), D.cenas.find((c) => c.id === p.cena)?.filme && botao('Mudar este vídeo', () => mudarFilme(p.cena), 'forte'), h('pre', {}, p.erro || '')])));
 }
 
 // ---- criar ----
@@ -232,20 +256,149 @@ function estimar(c, q, fps) {
   const n = Math.round(c.segundos * (fps || (q === 'previa' ? 12 : c.fps)));
   return v ? `${n} imagens, uns ${tempo(n * v.por_quadro)}` : `${n} imagens. O tempo eu só sei depois da primeira vez.`;
 }
+// ---- criar: o texto vira vídeo, sem IA. As cenas são montadas no notebook, e a prévia é desenhada aqui no aparelho ----
+let M = null, F = null, S = null, quieto = 0; // M: modelos e exemplos. F: o filme que está sendo feito. S: cenas conferidas e o tempo delas.
+try { F = JSON.parse(memoria.ler('estudio-filme')); if (F) F = { texto: '', formato: 'em-pe', voz: null, ...F }; } catch { /* rascunho velho */ }
+const novoFilme = () => ({ texto: '', cenas: null, titulo: '', formato: 'em-pe', voz: null, gravacao: null });
+F ||= novoFilme();
+const guardarF = () => memoria.por('estudio-filme', JSON.stringify(F));
+const irPasso = (tipo, mais = {}) => { passo = tipo ? { tipo, ...mais } : null; confirmar = ''; desenhar(true); scrollTo(0, 0); };
+async function modelos() { if (!M) { try { const r = await fetch('/modelos.json', { signal: AbortSignal.timeout(8000) }); if (r.ok) M = await r.json(); } catch { recado('O notebook não respondeu. Tente de novo.'); } } return M; }
+async function pedirCenas(dados) { // sem redesenhar a tela: serve enquanto a pessoa digita
+  try {
+    const r = await fetch('/api/roteiro', { method: 'POST', headers: { 'X-Estudio': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(dados), signal: AbortSignal.timeout(15000) });
+    const c = await r.json(); return r.ok ? c : { erro: c.erro };
+  } catch { return { erro: 'O notebook não respondeu. Confira a Wi-Fi e tente de novo.' }; }
+}
+async function montarFilme(dados) {
+  if (!await modelos()) return;
+  const c = await pedirCenas(dados);
+  if (c.erro) return recado(c.erro);
+  S = c; F.cenas = c.cenas; guardarF(); irPasso('filme');
+}
+// O quadro da prévia fica fora do #corpo: se fosse redesenhado junto, o filme recomeçaria a cada toque.
+const quadroDaPrevia = () => $('palco').querySelector('iframe');
+function passar(so = null) {
+  if (!S) return;
+  const q = quadroDaPrevia(), w = q?.contentWindow;
+  if (w?.pronto) { try { w.mostrar({ formato: F.formato === 'deitado' ? 'deitado' : 'em-pe', cenas: S.cenas }, S.tempos, F.formato === 'deitado' ? 640 : 450, so); $('palco').dataset.estado = 'ok'; } catch { $('palco').dataset.estado = 'erro'; } }
+}
+function palco() {
+  const mostra = tela === 'criar' && ['filme', 'cena'].includes(passo?.tipo), p = $('palco');
+  if (!mostra) { if (!p.hidden) { p.hidden = true; quadroDaPrevia()?.remove(); } return; }
+  p.classList.toggle('deitado', F.formato === 'deitado');
+  const chave = JSON.stringify([S?.cenas, F.formato, passo.n]);
+  if (p.hidden) { p.hidden = false; p.dataset.estado = ''; p.append(h('iframe', { src: '/mapa/modelos.html', title: 'Prévia do vídeo' })); } else if (p.dataset.chave !== chave) passar(passo.n);
+  p.dataset.chave = chave;
+}
+addEventListener('message', (e) => { if (e.origin !== location.origin || e.source !== quadroDaPrevia()?.contentWindow) return; if (e.data?.filme === 'pronto') passar(passo?.n); else if (e.data?.filme === 'erro') $('palco').dataset.estado = 'erro'; });
+const caixaTexto = (valor, ao, mais = {}) => { const t = h('textarea', { rows: '7', oninput: (e) => ao(e.target.value), ...mais }); t.value = valor || ''; return t; };
+const DESTINO = { 'em-pe': ['Em pé', 'Shorts, Reels, Status e TikTok'], deitado: ['Deitado', 'YouTube comum e televisão'], 'os-dois': ['Os dois', 'Faz um de cada. Demora o dobro.'] };
+const VOZES = { computador: ['Voz do computador', 'Um narrador lê o texto. Na primeira vez, baixa uns 130 MB.'], minha: ['A minha voz', 'Você grava lendo o texto e envia. A gravação fica só no notebook.'], legenda: ['Sem voz', 'Legenda, música e efeitos'] };
+async function mudarFilme(id) {
+  try {
+    const r = await fetch(`/filme/${id}.json`, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw 0;
+    const s = await r.json(); F = { ...novoFilme(), titulo: s.titulo, formato: s.formato, voz: s.voz, gravacao: s.gravacao || null, texto: s.cenas.map((c) => c.fala).join('\n') };
+    ir('criar'); montarFilme({ cenas: s.cenas });
+  } catch { recado('Não consegui abrir este vídeo para mudar.'); }
+}
+function enviarFala(arquivo) {
+  if (!arquivo) return;
+  if (arquivo.size > D.maior.voz) return recado(`O arquivo é grande demais. O limite é ${espaco(D.maior.voz)}.`);
+  const x = new XMLHttpRequest(), dizer = (t) => { envio = t; const e = $('envio'); if (e) e.textContent = t; else desenhar(true); };
+  x.open('POST', '/enviar/fala'); x.setRequestHeader('X-Estudio', '1');
+  x.upload.onprogress = (e) => { if (e.lengthComputable) dizer(`Enviando ${Math.floor(e.loaded / e.total * 100)}%. Deixe esta tela aberta.`); };
+  x.onload = () => { envio = ''; let c = {}; try { c = JSON.parse(x.responseText); } catch { /* cai na mensagem geral */ } if (x.status !== 200) recado(c.erro || 'O envio não terminou. Tente de novo.'); else { F.gravacao = c.id; guardarF(); } desenhar(true); };
+  x.onerror = () => { envio = ''; recado('O envio parou no meio. Confira a Wi-Fi e tente de novo.'); desenhar(true); };
+  dizer('Enviando'); x.send(arquivo);
+}
+async function fazerFilme() {
+  const r = await mandar('filme', { cenas: F.cenas, titulo: F.titulo, voz: F.voz, gravacao: F.gravacao, formatos: F.formato === 'os-dois' ? ['em-pe', 'deitado'] : [F.formato] }, 'O notebook já vai começar.');
+  if (r) { F = novoFilme(); S = null; guardarF(); ir('agora'); }
+}
 function criar() {
   if (!D.comandar) return soAcompanha();
-  if (!passo) {
-    return h('div', {}, h('div', { className: 'escolhas' },
+  const P = passo;
+  if (!P) {
+    return h('div', { className: 'passo' }, h('h2', {}, 'O que você quer contar?'), h('p', { className: 'fraco' }, 'Escreva ou cole o texto. Cada frase vira uma cena.'),
+      caixaTexto(F.texto, (v) => { F.texto = v; F.cenas = null; guardarF(); }, { 'aria-label': 'Texto do vídeo', placeholder: 'Chega uma mensagem: "Mãe, troquei de número."' }),
+      botao('Montar o vídeo', () => F.texto.trim() ? montarFilme(F.cenas ? { cenas: F.cenas } : { texto: F.texto }) : recado('Escreva ou cole o texto primeiro. Ou use um exemplo.'), 'forte'),
+      h('div', { className: 'par' }, botao('Usar um exemplo', async () => { if (await modelos()) irPasso('exemplos'); }), botao('Pedir a uma IA', async () => { if (await modelos()) irPasso('ia'); })),
+      h('p', { style: 'margin-top:28px' }, h('button', { type: 'button', className: 'fraco', style: 'text-decoration:underline;min-height:44px', onclick: () => irPasso('blender') }, 'Outras cenas, feitas no Blender')));
+  }
+  if (P.tipo === 'exemplos') {
+    return h('div', { className: 'passo' }, h('h2', {}, 'Comece por um exemplo'), h('p', { className: 'fraco' }, 'Ele já vira vídeo do jeito que está. Depois você troca o que quiser.'),
+      opcoes(Object.fromEntries(Object.entries(M.exemplos).map(([n, t]) => [n, [n, t.split('\n')[0]]])), null, (n) => { F = { ...novoFilme(), texto: M.exemplos[n], titulo: n }; montarFilme({ texto: F.texto }); }), voltarA(null));
+  }
+  if (P.tipo === 'ia') {
+    const campo = h('input', { value: P.assunto || '', maxlength: '200', placeholder: 'Golpe do falso boleto', oninput: (e) => { P.assunto = e.target.value; } });
+    return h('div', { className: 'passo' }, h('h2', {}, 'Serve qualquer IA'), h('p', { className: 'fraco' }, 'Claude, Gemini, ChatGPT, DeepSeek ou uma do seu computador. O painel não se liga a nenhuma: você leva o pedido e traz a resposta.'),
+      h('label', {}, '1. Sobre o que é o vídeo?', campo), botao('2. Copiar o pedido', () => P.assunto?.trim() ? copiar(M.pedido + P.assunto.trim()) : recado('Escreva o assunto primeiro.')),
+      h('label', { style: 'margin-top:18px' }, '3. Cole aqui a resposta', caixaTexto(P.texto, (v) => { P.texto = v; })),
+      botao('Montar o vídeo', () => { if (!P.texto?.trim()) return recado('Cole a resposta da IA primeiro.'); F = { ...novoFilme(), texto: P.texto, titulo: (P.assunto || '').trim().slice(0, 60) }; montarFilme({ texto: P.texto }); }, 'forte'), voltarA(null));
+  }
+  if (P.tipo === 'filme' || P.tipo === 'cena') {
+    if (!S || !M) { if (F.cenas) montarFilme({ cenas: F.cenas }); else passo = null; return h('p', { className: 'fraco' }, 'Abrindo.'); }
+    return P.tipo === 'cena' ? editarCena(P) : h('div', { className: 'passo' }, h('p', { className: 'fraco', style: 'margin:0 0 12px' }, `${S.cenas.length} cenas, uns ${tempo(S.tempos.fim)}. Toque numa cena para mudar.`),
+      h('ol', { className: 'lista' }, S.cenas.map((c, i) => h('li', {}, h('button', { type: 'button', className: 'escolha cena', onclick: () => irPasso('cena', { n: i }) },
+        h('img', { src: `/mapa/fotos/${c.tipo}.jpg`, alt: '', loading: 'lazy' }), h('span', {}, h('strong', {}, c.fala), h('span', { className: 'fraco' }, M.modelos[c.tipo].nome)))))),
+      h('div', { className: 'firme' }, botao('Continuar', () => irPasso('voz'), 'forte')), voltarA(null, 'Mudar o texto'));
+  }
+  if (P.tipo === 'voz') {
+    if (envio) return h('div', { className: 'passo' }, h('h2', {}, 'Mandando para o notebook'), h('p', { id: 'envio' }, envio));
+    const arquivo = h('input', { type: 'file', accept: 'audio/*', hidden: true, onchange: (e) => enviarFala(e.target.files[0]) });
+    return h('div', { className: 'passo' }, h('h2', {}, 'Quem fala?'), opcoes(VOZES, F.voz, (v) => { F.voz = v; guardarF(); if (v === 'minha') desenhar(true); else irPasso('onde'); }),
+      F.voz === 'minha' && [h('h2', { style: 'font-size:18px;margin-top:24px' }, 'Leia este texto, de uma vez'), h('p', { className: 'fraco' }, 'Use o gravador do celular, num lugar silencioso. Pode pausar entre as frases, mas siga a ordem.'),
+        h('div', { className: 'aviso', style: 'font-size:19px;line-height:1.7' }, F.cenas.map((c) => h('p', {}, c.fala))), arquivo,
+        botao(F.gravacao ? 'Trocar a gravação' : 'Escolher a gravação', () => arquivo.click(), F.gravacao ? '' : 'forte'), F.gravacao && [h('p', { className: 'fraco', style: 'margin-top:10px' }, 'A gravação chegou.'), botao('Continuar', () => irPasso('onde'), 'forte')]],
+      voltarA('filme'));
+  }
+  if (P.tipo === 'onde') {
+    return h('div', { className: 'passo' }, h('h2', {}, 'Onde você vai postar?'), opcoes(DESTINO, F.formato, (f) => { F.formato = f; guardarF(); desenhar(true); }),
+      h('label', { style: 'margin-top:18px' }, 'Nome do vídeo (se quiser)', h('input', { value: F.titulo, maxlength: '60', oninput: (e) => { F.titulo = e.target.value; guardarF(); } })),
+      botao('Fazer o vídeo', fazerFilme, 'forte'), h('p', { className: 'fraco', style: 'margin-top:10px' }, 'Pode sair desta tela. Quando acabar, ele aparece em Vídeos.'), voltarA('voz'));
+  }
+  if (P.tipo === 'blender') return cenasDoBlender();
+  return criarNoBlender(P);
+}
+const voltarA = (tipo, texto = 'Voltar') => botao(texto, () => irPasso(tipo), '', { style: 'margin-top:10px' });
+function editarCena(P) {
+  const i = P.n, c = P.c ||= structuredClone(S.cenas[i]), dizer = (t) => { const e = $('erro-cena'); if (e) { e.textContent = t || ''; e.hidden = !t; } };
+  const aplicar = async (redesenha) => {
+    const cenas = S.cenas.map((x, k) => k === i ? c : x), quem = passo, r = await pedirCenas({ cenas });
+    if (passo !== quem) return false;
+    dizer(r.erro); if (r.erro) return false;
+    S = r; F.cenas = r.cenas; F.texto = r.cenas.map((x) => x.fala).join('\n'); guardarF(); if (redesenha) { P.c = null; desenhar(true); } else palco(); return true;
+  };
+  const f0 = c.fala, v0 = c.campos.valor; let auto = f0; // mudou o valor? muda também o que é falado, se a pessoa não mexeu na fala
+  const depois = () => { clearTimeout(quieto); quieto = setTimeout(() => aplicar(false), 600); };
+  const trocar = async (cenas, n) => { const r = await pedirCenas({ cenas }); if (r.erro) return recado(r.erro); S = r; F.cenas = r.cenas; F.texto = r.cenas.map((x) => x.fala).join('\n'); guardarF(); if (n == null) irPasso('filme'); else irPasso('cena', { n }); };
+  return h('div', { className: 'passo' }, h('p', { className: 'fraco', style: 'margin:0 0 12px' }, `Cena ${i + 1} de ${S.cenas.length}`),
+    h('label', {}, 'O que é falado', caixaTexto(c.fala, (v) => { c.fala = v; depois(); }, { id: 'fala', rows: '3', maxlength: String(M.fala) })),
+    M.modelos[c.tipo].campos.map((k) => k.opcoes ? h('div', { style: 'margin-bottom:14px' }, h('p', { className: 'fraco', style: 'margin-bottom:6px' }, k.rotulo), h('div', { className: 'pilulas' }, Object.entries(k.opcoes).map(([v, n]) =>
+      h('button', { type: 'button', className: 'palavra', 'aria-pressed': String(c.campos[k.id] === v), onclick: () => { c.campos[k.id] = v; aplicar(true); } }, n)))) :
+      h('label', {}, k.rotulo + (k.vazio ? ' (se quiser)' : ''), h('input', { value: c.campos[k.id] || '', maxlength: k.limite ? String(k.limite) : '3', inputmode: k.numero ? 'numeric' : null, oninput: (e) => { c.campos[k.id] = e.target.value; if (k.id === 'valor' && v0 && c.fala === auto) { auto = c.fala = f0.replace(v0, () => e.target.value.trim() || v0); $('fala').value = c.fala; } depois(); } }))),
+    h('p', { id: 'erro-cena', className: 'aviso', role: 'alert', hidden: true }),
+    h('p', { className: 'fraco', style: 'margin:18px 0 8px' }, 'Trocar a imagem'), h('div', { className: 'fotos' }, Object.entries(M.modelos).map(([t, m]) => h('button', { type: 'button', 'aria-pressed': String(t === c.tipo), onclick: () => { c.tipo = t; c.campos = {}; aplicar(true); } },
+      h('img', { src: `/mapa/fotos/${t}.jpg`, alt: '', loading: 'lazy' }), m.nome))),
+    h('div', { className: 'firme' }, botao('Pronto', async () => { clearTimeout(quieto); if (await aplicar(false)) irPasso('filme'); }, 'forte')),
+    h('div', { className: 'par' }, botao('Pôr uma cena depois', () => trocar([...S.cenas.slice(0, i + 1), { tipo: 'palavra', fala: 'Escreva aqui.', campos: { texto: 'Escreva aqui' } }, ...S.cenas.slice(i + 1)], i + 1)),
+      S.cenas.length > 1 && duasVezes(`cena-${i}`, 'Tirar esta cena', 'Tirar mesmo?', () => trocar(S.cenas.filter((_, k) => k !== i)))));
+}
+
+function cenasDoBlender() {
+  return h('div', {}, h('div', { className: 'escolhas' },
       h('button', { type: 'button', className: 'escolha', onclick: () => { passo = { tipo: 'frases', frases: ['', '', ''] }; desenhar(true); } }, h('span', {}, h('strong', {}, 'Fazer um vídeo com as minhas frases'), h('span', { className: 'fraco' }, 'Você escreve, escolhe o objeto e a cor'))),
       h('button', { type: 'button', className: 'escolha', onclick: () => { passo = { tipo: 'colar' }; desenhar(true); } }, h('span', {}, h('strong', {}, 'Colar uma cena feita por IA'), h('span', { className: 'fraco' }, 'Claude, Gemini, DeepSeek ou outra')))),
-    h('h2', {}, 'Ou escolha uma cena pronta'), h('div', { className: 'grade' }, D.cenas.map((c) => h('button', { type: 'button', className: 'cartao', onclick: () => pronto(c.id) },
-      foto(c.capa), h('strong', {}, nomeCena(c.id)), h('span', { className: 'fraco' }, `${tempo(c.segundos)}${c.som ? ', com som' : ''}`)))));
-  }
-  const P = passo, mudar = (novo) => { passo = { ...P, ...novo }; desenhar(true); };
+    h('h2', {}, 'Ou escolha uma cena pronta'), h('div', { className: 'grade' }, D.cenas.filter((c) => !c.filme).map((c) => h('button', { type: 'button', className: 'cartao', onclick: () => pronto(c.id) },
+      foto(c.capa), h('strong', {}, nomeCena(c.id)), h('span', { className: 'fraco' }, `${tempo(c.segundos)}${c.som ? ', com som' : ''}`)))), voltarA(null));
+}
+function criarNoBlender(P) {
+  const mudar = (novo) => { passo = { ...P, ...novo }; desenhar(true); };
   if (P.tipo === 'frases') {
     const campos = P.frases.map((f, i) => h('label', {}, `Frase ${i + 1}${i ? ' (se quiser)' : ''}`, h('input', { value: f, maxlength: '60', oninput: (e) => { P.frases[i] = e.target.value; } })));
     return h('form', { className: 'passo', onsubmit: (e) => { e.preventDefault(); if (P.frases.some((f) => f.trim())) mudar({ tipo: 'objeto' }); else recado('Escreva pelo menos uma frase.'); } },
-      h('h2', {}, 'O que o vídeo diz?'), h('p', { className: 'fraco' }, 'Cada frase fica 3 segundos na tela.'), campos, h('button', { className: 'botao forte' }, 'Continuar'), voltar(null));
+      h('h2', {}, 'O que o vídeo diz?'), h('p', { className: 'fraco' }, 'Cada frase fica 3 segundos na tela.'), campos, h('button', { className: 'botao forte' }, 'Continuar'), voltar({ tipo: 'blender' }));
   }
   if (P.tipo === 'objeto') return h('div', { className: 'passo' }, h('h2', {}, 'O que aparece no centro?'), opcoes(OBJETOS, P.objeto, (objeto) => mudar({ objeto, tipo: 'cor' })), voltar({ ...P, tipo: 'frases' }));
   if (P.tipo === 'cor') return h('div', { className: 'passo' }, h('h2', {}, 'Qual cor?'), opcoes(CORES, P.cor, (cor) => mudar({ cor, tipo: 'formato' }), true), voltar({ ...P, tipo: 'objeto' }));
@@ -259,17 +412,17 @@ function criar() {
     const campo = h('textarea', { rows: '8', 'aria-label': 'Cena feita pela IA', placeholder: 'Cole aqui a resposta da IA', oninput: (e) => { P.texto = e.target.value; } }); campo.value = P.texto || '';
     return h('div', { className: 'passo' }, h('h2', {}, 'Peça a cena para uma IA'), h('p', { className: 'fraco' }, 'Copie as instruções, cole na IA e escreva seu pedido no fim. Depois volte e cole a resposta.'),
       botao('Copiar as instruções', copiarInstrucoes), h('div', { style: 'height:14px' }), campo,
-      botao('Conferir a cena', async () => { const r = await mandar('colar', { texto: campo.value }); if (r) pronto(r.cena); }, 'forte'), voltar(null));
+      botao('Conferir a cena', async () => { const r = await mandar('colar', { texto: campo.value }); if (r) pronto(r.cena); }, 'forte'), voltar({ tipo: 'blender' }));
   }
   const c = D.cenas.find((x) => x.id === P.cena);
-  if (!c) return h('div', { className: 'passo' }, h('p', {}, 'Essa cena não existe mais.'), voltar(null));
+  if (!c) return h('div', { className: 'passo' }, h('p', {}, 'Essa cena não existe mais.'), voltar({ tipo: 'blender' }));
   const pedir = async (qualidade) => { if (await mandar('pedir', { cena: c.id, qualidade, fps: P.fps || null }, 'Entrou na fila.')) { passo = null; if (tela === 'criar') ir('agora'); } };
   return h('div', { className: 'passo' }, c.capa && foto(c.capa), h('h2', {}, nomeCena(c.id)),
     h('div', { className: 'escolhas' }, [['previa', 'Prévia rápida', 'Imagem menor, para ver se gostou.'], ['final', 'Versão final', `${c.resolucao.join(' x ')}, com acabamento.`]].map(([q, nome, frase]) =>
       h('button', { type: 'button', className: 'escolha', onclick: () => pedir(q) }, h('span', {}, h('strong', {}, nome), h('span', { className: 'fraco' }, `${frase} ${estimar(c, q, P.fps)}`))))),
     h('h2', { style: 'font-size:16px;margin-top:24px' }, 'Imagens por segundo'), h('div', { className: 'par', style: 'grid-template-columns:repeat(4,1fr);margin:0' }, [[null, 'Normal'], [12, '12'], [24, '24'], [30, '30']].map(([f, nome]) =>
       h('button', { type: 'button', className: 'cartao', style: 'text-align:center;min-height:48px;padding:8px 4px', 'aria-pressed': String((P.fps || null) === f), onclick: () => mudar({ fps: f }) }, nome))),
-    c.minha && h('div', { style: 'margin-top:24px' }, duasVezes(`cena${c.id}`, 'Apagar esta cena', 'Apagar mesmo?', async () => { if (await mandar('apagar-cena', { id: c.id }, 'Cena apagada.')) { passo = null; desenhar(true); } })), voltar(null));
+    c.minha && h('div', { style: 'margin-top:24px' }, duasVezes(`cena${c.id}`, 'Apagar esta cena', 'Apagar mesmo?', async () => { if (await mandar('apagar-cena', { id: c.id }, 'Cena apagada.')) { passo = null; desenhar(true); } })), voltar({ tipo: 'blender' }));
 }
 async function copiarInstrucoes() {
   try { copiar(await (await fetch('/prompt.txt')).text()); } catch { recado('Não consegui copiar agora.'); }
@@ -325,7 +478,7 @@ const CONTA = {
   'sem-internet': ['O Google não respondeu', 'Confira a internet do notebook e tente de novo.'],
   erro: ['O Google recusou o acesso', 'O motivo está aqui embaixo.'],
 };
-const VIDEO_YT = { 'em-pe.mp4': ['Em pé', 'Até 3 minutos, o YouTube trata como Short'], 'deitado.mp4': ['Deitado', 'Vídeo comum, com legenda'], 'origem.mp4': ['O original', 'Do jeito que chegou, sem legenda nem título'] };
+const VIDEO_YT = { 'em-pe.mp4': ['Em pé', 'Até 3 minutos, o YouTube trata como Short'], 'deitado.mp4': ['Deitado', 'Vídeo comum, com legenda'], 'origem.mp4': ['O vídeo', 'Do jeito que ele está agora'] };
 const postDe = (a) => { const p = Object.entries(a?.youtube || {}).sort((x, y) => y[1].quando - x[1].quando)[0]; return p && { video: p[0], ...p[1] }; };
 const enviados = (a) => Object.values(a.youtube || {}).filter((p) => p.estado === 'enviado');
 const POST = { enviando: 'Subindo para o YouTube', parado: 'O envio ao YouTube parou', erro: 'O YouTube não recebeu', enviado: 'Enviado ao YouTube' };
@@ -553,10 +706,12 @@ function videos() {
   if (A) return acabado();
   const v = D.videos.find((x) => x.id === aberto);
   if (v) {
+    const filme = D.cenas.find((c) => c.id === v.cena)?.filme;
     return h('div', { className: 'passo' }, h('div', { className: `tela ${altaDe(v.cena)}` }, h('video', { src: `/video/${v.id}.mp4`, controls: true, playsinline: '', loop: true, poster: v.capa ? `/capa/${v.id}.png` : null })),
       h('h2', {}, nomeCena(v.cena)), h('p', { className: 'fraco' }, `${QUALIDADE[v.qualidade]}, ${espaco(v.tamanho)}, ${quando(v.quando)}`),
       h('a', { className: 'botao forte', href: `/video/${v.id}.mp4`, download: `${v.cena}.mp4` }, 'Baixar'),
-      D.comandar && botao('Pôr legenda e fazer em pé', async () => { const x = await mandar('acabado-novo', { video: v.id }); if (x) abrirAcabado(x.id); }, '', { style: 'margin-top:10px' }),
+      D.comandar && filme && botao('Mudar este vídeo', () => mudarFilme(v.cena), '', { style: 'margin-top:10px' }),
+      D.comandar && !filme && botao('Pôr legenda e fazer em pé', async () => { const x = await mandar('acabado-novo', { video: v.id }); if (x) abrirAcabado(x.id); }, '', { style: 'margin-top:10px' }),
       D.comandar && botao('Postar no YouTube', async () => { const x = await mandar('acabado-novo', { video: v.id }); if (x) { await abrirAcabado(x.id); postar(); } }, '', { style: 'margin-top:10px' }),
       D.comandar && v.qualidade === 'previa' && D.cenas.some((c) => c.id === v.cena) && botao('Gostei, fazer a versão final', () => mandar('pedir', { cena: v.cena, qualidade: 'final' }, 'Entrou na fila.'), '', { style: 'margin-top:10px' }),
       h('div', { className: 'par', style: 'margin-top:10px' }, botao('Voltar', () => { aberto = null; desenhar(true); }),
@@ -629,7 +784,7 @@ function desenhar(forcar) {
   }
   const etapa = Number(memoria.ler('estudio-inicio') || 0), novo = D.comandar && etapa < boasVindas.length;
   // Só redesenha quando algo da tela mudou: assim o vídeo não recomeça e o texto digitado não some.
-  const p = D.progresso, usa = { agora: [p.estado, p.vivo, p.quadro, p.feitos, p.segurando, p.por_quadro, D.ajustes, D.fila.map((i) => i.estado)], criar: [passo?.tipo === 'qualidade' || !passo ? [D.cenas, D.videos.length] : 0],
+  const p = D.progresso, usa = { agora: [p.estado, p.vivo, p.quadro, p.feitos, p.segurando, p.por_quadro, D.ajustes, D.fila.map((i) => i.estado)], criar: [passo?.tipo, ['qualidade', 'blender'].includes(passo?.tipo) ? [D.cenas, D.videos.length] : 0],
     fila: [D.fila, D.ajustes], videos: [A ? [A.id, D.acabados.find((a) => a.id === A.id)?.fila, A.passo === 'ytAndamento' && D.acabados.find((a) => a.id === A.id)?.youtube, D.progresso.acabado === A.id && [D.progresso.estado, D.progresso.segurando], D.ajustes.pausado] : aberto ? D.videos.some((v) => v.id === aberto) : [D.videos, D.acabados]], notebook: [{ ...D.medida, quando: 0 }, D.ajustes, D.aparelhos, D.codigo, D.maquinas.map((m) => [{ ...m, visto: 0 }, fazendo(m)])] }[tela];
   const chave = JSON.stringify([tela, novo && etapa, usa, novo && D.ajustes]);
   // Os outros PCs mudam a toda hora: atualizam à parte, para não reiniciar o vídeo que está tocando.
@@ -643,7 +798,7 @@ function desenhar(forcar) {
       botao(etapa + 1 < boasVindas.length ? 'Continuar' : 'Começar', () => { memoria.por('estudio-inicio', etapa + 1); if (etapa + 1 >= boasVindas.length) { D.progresso.vivo || (tela = 'criar'); } desenhar(true); scrollTo(0, 0); }, 'forte')));
     return;
   }
-  menu(); $('corpo').replaceChildren(TELAS[tela][1]());
+  menu(); $('corpo').replaceChildren(TELAS[tela][1]()); palco();
 }
 let relogio = 0;
 async function buscar(ja) {
@@ -651,7 +806,7 @@ async function buscar(ja) {
   try {
     const r = await fetch('/tudo.json', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
     if (r.status === 401) { D = null; $('menu').hidden = true; document.body.classList.add('sem-menu'); if (desenho !== 'entrar') { desenho = 'entrar'; $('titulo').textContent = 'Estúdio'; $('corpo').replaceChildren(entrar()); } }
-    else { D = await r.json(); desenhar(ja === true); }
+    else { const primeira = !D; D = await r.json(); if (primeira && D.comandar && !D.progresso.vivo && !D.fila.some((i) => i.estado === 'espera')) tela = 'criar'; desenhar(ja === true); }
     falhas = 0; $('sinal').textContent = 'Ligado'; $('sinal').classList.remove('ruim');
   } catch { if (++falhas > 2) { $('sinal').textContent = 'Sem contato com o notebook'; $('sinal').classList.add('ruim'); } }
   clearTimeout(relogio); relogio = setTimeout(buscar, document.hidden ? 15000 : 2000);

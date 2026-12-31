@@ -238,7 +238,7 @@ class Rede(Base):
         return cab["Set-Cookie"].split(";")[0]
 
     def test_sem_codigo_nao_ve_nem_manda(self):
-        for caminho in ("/tudo.json", "/prompt.txt", "/video/x.mp4"):
+        for caminho in ("/tudo.json", "/prompt.txt", "/video/x.mp4", "/modelos.json", "/mapa/modelos.html", "/filme/x.json"):
             self.assertEqual(self.pedir("GET", caminho)[0], 401)
         for acao in (*painel.ACOES, "esquecer"):
             self.assertEqual(self.pedir("POST", f"/api/{acao}", {}, X_Estudio="1")[0], 401)

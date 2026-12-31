@@ -30,21 +30,25 @@ def pip():
     return {"PYTHONPATH": str(guardado)}
 
 
-def preparar_ouvido(trabalho, log):
-    """Baixa o reconhecedor de fala uma vez, numa pasta só dele. Apagar a pasta "ouvido" desfaz tudo."""
-    pasta = trabalho / "ouvido"
+def instalar(pasta, pacote, log):
+    """Baixa um programa uma vez, numa pasta só dele. Apagar a pasta desfaz tudo."""
     pronto = pasta / "instalado.txt"
-    if not pronto.is_file() or pronto.read_text(encoding="utf-8") != OUVIDO:
+    if not pronto.is_file() or pronto.read_text(encoding="utf-8") != pacote:
         nova = pasta / "programa.novo"
         shutil.rmtree(nova, ignore_errors=True)
         nova.mkdir(parents=True)
         # Só pacotes prontos (--only-binary): nada é compilado nem executado na instalação.
         estudio.rodar([sys.executable, "-m", "pip", "install", "--no-input", "--disable-pip-version-check", "--only-binary", ":all:",
-                       "--target", nova, OUVIDO], log, {**os.environ, **pip()})
+                       "--target", nova, pacote], log, {**os.environ, **pip()})
         shutil.rmtree(pasta / "programa", ignore_errors=True)
         nova.rename(pasta / "programa")
-        pronto.write_text(OUVIDO, encoding="utf-8")
-    return {"PYTHONPATH": str(pasta / "programa"), "HF_HOME": str(pasta / "modelo"), "HF_HUB_DISABLE_TELEMETRY": "1", "HF_HUB_DISABLE_XET": "1", "HF_HUB_DISABLE_SYMLINKS_WARNING": "1"}
+        pronto.write_text(pacote, encoding="utf-8")
+    return {"PYTHONPATH": str(pasta / "programa")}
+
+
+def preparar_ouvido(trabalho, log):
+    pasta = trabalho / "ouvido"
+    return {**instalar(pasta, OUVIDO, log), "HF_HOME": str(pasta / "modelo"), "HF_HUB_DISABLE_TELEMETRY": "1", "HF_HUB_DISABLE_XET": "1", "HF_HUB_DISABLE_SYMLINKS_WARNING": "1"}
 
 
 def esperar_frio(freio):

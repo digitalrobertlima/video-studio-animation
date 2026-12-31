@@ -1,6 +1,52 @@
 # Estúdio de animação
 
-Você descreve uma cena num arquivo JSON, o Blender monta e renderiza no seu próprio computador, e sai um MP4.
+Você cola um texto e sai um vídeo narrado, com cenas em 3D, legenda, música e efeitos. Tudo é feito no seu computador, **sem depender de nenhuma IA**.
+
+![Colar o texto, ver a prévia, mudar uma cena, escolher a voz e fazer o vídeo](docs/telas/painel-filme.jpg)
+
+## Fazer um vídeo, do começo ao fim
+
+1. Abra o ícone **Estudio de video**, na área de trabalho, ou o arquivo `ligar.cmd`. O painel abre no navegador. Deixe a janela preta aberta.
+2. Cole o texto e toque em **Montar o vídeo**. Sem ideia? Toque em **Usar um exemplo**.
+3. Veja a prévia. Para mudar alguma coisa, toque na cena: dá para trocar a fala, o valor, os nomes e a imagem.
+4. Escolha quem fala: a voz do computador, a sua voz ou só legenda.
+5. Escolha em pé, deitado ou os dois, e toque em **Fazer o vídeo**.
+6. Quando terminar, ele fica em **Vídeos**: assista, baixe, mude ou poste no YouTube.
+
+Ainda não instalou? Veja [Preparar o computador](#preparar-o-computador-windows) e [Painel no celular](#painel-no-celular).
+
+| Arquivo | Para que serve | Precisa no dia a dia? |
+| --- | --- | --- |
+| `ligar.cmd` | Abre o estúdio. Tudo é feito por ele | **Sim, só ele** |
+| `run.cmd` | Recebe pedidos de vídeo feitos de fora de casa, pelo site do GitHub | Não |
+
+### Os modelos de cena
+
+![Os treze modelos de cena](docs/telas/modelos-de-cena.jpg)
+
+Regras simples escolhem o modelo de cada frase: uma fala entre aspas vira mensagem no celular, "R$ 800" vira oito notas de cem, "13 de cada 100" vira cem moedas em que treze ficam. Elas erram às vezes. Trocar é um toque.
+
+Os desenhos ficam em [`mapa/modelos.js`](mapa/modelos.js), e os campos, os limites e as regras em [`scripts/roteiro.py`](scripts/roteiro.py).
+
+### Com ajuda de uma IA, se você quiser
+
+**Pedir a uma IA** copia um pedido pronto. Cole no Claude, no Gemini, no ChatGPT, no DeepSeek ou em um modelo do seu próprio computador e traga a resposta. O painel não se liga a nenhuma delas, não pede conta nem chave, e confere a resposta antes de usar. Se todas sumirem amanhã, o estúdio continua fazendo vídeo.
+
+### O que é baixado, e quando
+
+| Escolha | Na primeira vez | Depois |
+| --- | --- | --- |
+| Voz do computador (cadu, do [Piper](https://huggingface.co/rhasspy/piper-voices), CC0) | Uns 130 MB, em `estudio-video/voz` | Sem internet |
+| A minha voz | O reconhecedor de fala, perto de 1 GB, em `estudio-video/ouvido`. Ele acha o tempo de cada palavra para a imagem seguir você | Sem internet |
+| Sem voz | Nada | Sem internet |
+
+A sua gravação fica em `estudio-video/vozes`, fora do repositório, e não vai para lugar nenhum. A música é do [Gerador de músicas](https://github.com/digitalrobertlima/music), e os efeitos são feitos por [`scripts/sons.py`](scripts/sons.py).
+
+Quem desenha é o Edge ou o Chrome já instalado, invisível, com um perfil vazio e sem extensões: ele não enxerga as suas abas, senhas nem carteiras. Se a placa de vídeo não ajudar, até três dividem o trabalho no processador. O limite de temperatura vale do mesmo jeito. A biblioteca 3D ([three.js](https://threejs.org), MIT, com opentype.js, MIT) está em `mapa/tres`.
+
+## Cenas no Blender
+
+Este é o outro caminho: você descreve uma cena num arquivo JSON, o Blender monta e renderiza, e sai um MP4.
 
 ![Três quadros da cena de exemplo: argola dourada girando, com legendas](docs/exemplo.jpg)
 
@@ -52,7 +98,7 @@ git clone https://github.com/digitalrobertlima/video-studio-animation estudio
 2. Se o Windows perguntar se o Python pode usar a rede, permita só em **redes privadas**.
 3. No celular, na mesma Wi-Fi, abra o endereço e digite o código. É só na primeira vez em cada aparelho.
 
-Nos outros dias, é só abrir `ligar.cmd`, na pasta `estudio`. Ele busca a versão nova sozinho. Fechou a janela, a fila para; ao abrir de novo, ela continua do quadro que faltou.
+Nos outros dias, é só abrir o ícone **Estudio de video**, que ele põe na área de trabalho, ou o `ligar.cmd`, na pasta `estudio`. Ele busca a versão nova sozinho. Fechou a janela, a fila para; ao abrir de novo, ela continua do quadro que faltou.
 
 ![O painel no computador e no celular deitado](docs/telas/painel-computador.jpg)
 
@@ -125,6 +171,8 @@ Quando um render começa sem o painel ligado, abre uma versão que só acompanha
 Testes do painel, sem precisar do Blender: `python -m unittest discover tests`.
 
 ## Pedir vídeos de fora de casa, pelo GitHub
+
+Esta parte é opcional. Para fazer vídeos em casa, o `ligar.cmd` basta.
 
 O GitHub pode mandar o trabalho para o seu computador, por um programa chamado runner. **Nunca registre o runner num repositório público:** um estranho poderia rodar código na sua máquina. Use um repositório privado, separado deste.
 
